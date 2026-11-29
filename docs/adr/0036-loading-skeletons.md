@@ -26,7 +26,7 @@ Rendu (CHG-47) :
 Comportement (CHG-48) :
 
 - Ce qui ne dépend pas des données (titres, en-têtes de carte, navigation de mois, filtres, en-têtes de tableau, grille du calendrier) s'affiche dès l'ouverture de la vue ; seul le reste passe en skeleton.
-- Chaque section qui a son propre appel est remplacée dès sa réponse : sur l'accueil, le bandeau, la courbe, la répartition et le bilan mensuel n'attendent plus l'appel le plus lent.
+- Chaque section qui a son propre appel est remplacée dès sa réponse : sur l'accueil, le bandeau, les comptes courants, la courbe, la répartition et le bilan mensuel n'attendent plus l'appel le plus lent.
 - Le skeleton apparaît si le chargement dure plus de 150 ms et reste alors affiché au moins 300 ms. Avant 150 ms, au premier chargement, il est déjà en place mais invisible (`visibility: hidden`, ignoré des lecteurs d'écran) : il réserve la place du contenu et son apparition ne déplace rien ; ensuite, la zone garde son contenu précédent. Une réponse rapide ou une lecture du cache hors ligne (ADR 0023) ne fait rien clignoter.
 - Il couvre le premier chargement et chaque changement de contexte : mois, compte ou périmètre, horizon, période, page, filtres, tri, texte recherché (après l'attente de frappe), passage en ligne ou hors ligne. Une actualisation en arrière-plan, après un enregistrement (`savedVersion`) ou dans le centre de notifications, garde le contenu affiché.
 - Nombre de lignes : celui du dernier affichage de la même liste (de chaque groupe de comptes, de chaque section de catégories), mémorisé pour l'onglet dans `sessionStorage` et effacé à la déconnexion (NF-PWA-03), borné entre 1 et 20. Au premier affichage d'une liste dans l'onglet : 3 lignes, et 2 groupes de 3 comptes dans la vue Comptes.

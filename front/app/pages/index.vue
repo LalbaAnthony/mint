@@ -4,12 +4,14 @@ import {
   monthEnd,
   monthStart,
 } from '@mint/shared/engines/dates'
+import { accountOverviewSchema } from '@mint/shared/schemas/accounts'
 import {
   breakdownResponseSchema,
   dashboardSummarySchema,
   monthlyReportResponseSchema,
 } from '@mint/shared/schemas/dashboard'
 import { balanceCurveResponseSchema } from '@mint/shared/schemas/forecast'
+import type { AccountUsageGroup } from '@mint/shared/types/accounts'
 import type {
   BreakdownResponse,
   DashboardSummary,
@@ -39,6 +41,7 @@ function notifyFailure(error: unknown): void {
 }
 
 const summaryState = useLoadState({ onError: notifyFailure })
+const currentAccountsState = useLoadState({ onError: notifyFailure })
 const curveState = useLoadState({ onError: notifyFailure })
 const breakdownState = useLoadState({ onError: notifyFailure })
 const monthlyState = useLoadState({ onError: notifyFailure })
@@ -118,8 +121,23 @@ async function loadSummary(): Promise<void> {
   summary.value = await apiGet('/dashboard/summary', dashboardSummarySchema)
 }
 
+const currentAccounts = ref<AccountUsageGroup | null>(null)
+
+async function loadCurrentAccounts(): Promise<void> {
+  const overview = await apiGet('/accounts/overview', accountOverviewSchema)
+  currentAccounts.value =
+    overview.groups.find((group) => group.usage === 'current') ?? null
+}
+
+const currentAccountRows = useRememberedCount(
+  'dashboard-current-accounts',
+  currentAccountsState,
+  () => currentAccounts.value?.accounts.length ?? 0,
+)
+
 function loadSections(mode: LoadMode): void {
   void summaryState.run(loadSummary, mode)
+  void currentAccountsState.run(loadCurrentAccounts, mode)
   void curveState.run(loadCurveSection, mode)
   void breakdownState.run(loadBreakdown, mode)
   void monthlyState.run(loadMonthly, mode)
@@ -173,6 +191,28 @@ const indicators = computed(() => curve.value?.indicators ?? null)
           </UCard>
         </template>
         <DashboardBanner v-if="summary !== null" :summary="summary" />
+      </LoadZone>
+      <LoadZone :state="currentAccountsState">
+        <template #skeleton>
+          <CurrentAccountsCardSkeleton :count="currentAccountRows" />
+        </template>
+        <template #error="{ retry }">
+          <UCard data-testid="dashboard-current-accounts-error">
+            <template #header>
+              <h2
+                class="flex items-center gap-2 text-base font-semibold text-default"
+              >
+                <DataDot tone="current" />
+                {{ t('dashboard.currentAccounts') }}
+              </h2>
+            </template>
+            <LoadError @retry="retry" />
+          </UCard>
+        </template>
+        <CurrentAccountsCard
+          v-if="currentAccounts !== null"
+          :group="currentAccounts"
+        />
       </LoadZone>
       <UCard data-testid="dashboard-balance">
         <template #header>

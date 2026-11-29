@@ -17,6 +17,7 @@ import type {
   DashboardSummary,
   MonthlyReportResponse,
 } from '@mint/shared/types/dashboard'
+import type { AccountUsageGroup } from '@mint/shared/types/accounts'
 import type { ExpenseGroup } from '@mint/shared/types/categories'
 import type { ChartTheme } from './forecast'
 
@@ -90,6 +91,10 @@ export type BreakdownPeriodMode = 'month' | 'custom'
 
 export interface DashboardBannerProps {
   summary: DashboardSummary
+}
+
+export interface CurrentAccountsCardProps {
+  group: AccountUsageGroup
 }
 
 export interface BreakdownChartProps {

@@ -1,5 +1,6 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AccountOverview } from '@mint/shared/types/accounts'
 import type {
   BreakdownResponse,
   MonthlyReportResponse,
@@ -20,7 +21,14 @@ import { toSrgbHex } from '~/charts/theme'
 import DashboardPage from '~/pages/index.vue'
 import type { ChartTheme } from '~~/types/forecast'
 import { apiFailure, installFakeApi } from '../fake-api'
-import { euros, ids, percents, referentialHandlers } from '../planning-fixtures'
+import {
+  account,
+  euros,
+  ids,
+  livret,
+  percents,
+  referentialHandlers,
+} from '../planning-fixtures'
 import { setDefaultAccount } from '../session'
 import { mountInApp } from '../app'
 
@@ -623,6 +631,160 @@ describe('dashboard banner (DSH-04, CHG-65)', () => {
   })
 })
 
+const revolutId = '00000000-0000-4000-8000-0000000000a3'
+
+function currentAccountsOverview(): AccountOverview {
+  const main = account({
+    currentBalanceCents: 15_000,
+    lowBalanceThresholdCents: 20_000,
+  })
+  const revolut = account({
+    id: revolutId,
+    name: 'Compte Revolut',
+    currentBalanceCents: 50_000,
+    sortOrder: 1,
+  })
+  const savings = { ...livret, currentBalanceCents: 1_200_000 }
+  return {
+    totalCents: 1_265_000,
+    groups: [
+      { usage: 'current', subtotalCents: 65_000, accounts: [main, revolut] },
+      { usage: 'savings', subtotalCents: 1_200_000, accounts: [savings] },
+    ],
+    archived: [],
+  }
+}
+
+function currentAccountsHandlers() {
+  return {
+    ...referentialHandlers(),
+    'GET /accounts/overview': () => currentAccountsOverview(),
+    'GET /forecast/curve?horizonMonths=3': () => curve(),
+    ...dashboardHandlers(),
+  }
+}
+
+describe('current accounts (DSH-06, CHG-65)', () => {
+  it('lists the current accounts with their balance and their total, right after the banner', async () => {
+    installFakeApi(fetchMock, currentAccountsHandlers())
+
+    const wrapper = await mountInApp(DashboardPage, {
+      route: '/',
+      global: { stubs: { Echarts: true } },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="dashboard-current-accounts"]').exists(),
+      ).toBe(true)
+      expect(wrapper.find('[data-testid="dashboard-banner"]').exists()).toBe(
+        true,
+      )
+    })
+    const card = wrapper.get('[data-testid="dashboard-current-accounts"]')
+    expect(card.text()).toContain('Comptes courants')
+    expect(card.get('[data-testid="current-accounts-total"]').text()).toBe(
+      euros(65_000),
+    )
+    expect(card.text()).not.toContain('Livret A')
+    const rows = card.findAll('li')
+    expect(rows.map((row) => row.text())).toEqual([
+      expect.stringContaining('Compte courant'),
+      expect.stringContaining('Compte Revolut'),
+    ])
+    const main = card.get(`[data-testid="current-account-${ids.current}"]`)
+    expect(main.attributes('href')).toBe(`/accounts?account=${ids.current}`)
+    const mainBalance = main.get('[data-testid="current-account-balance"]')
+    expect(mainBalance.text()).toContain(euros(15_000))
+    expect(mainBalance.attributes('data-state')).toBe('belowThreshold')
+    expect(
+      card
+        .get(`[data-testid="current-account-${revolutId}"]`)
+        .attributes('href'),
+    ).toBe(`/accounts?account=${revolutId}`)
+
+    const sections = wrapper.get('[data-testid="dashboard-banner"]').element
+      .parentElement?.children
+    const order = Array.from(sections ?? []).map((section) =>
+      section.getAttribute('data-testid'),
+    )
+    expect(order.indexOf('dashboard-current-accounts')).toBe(
+      order.indexOf('dashboard-banner') + 1,
+    )
+  })
+
+  it('hides the card when no active account has the current usage', async () => {
+    installFakeApi(fetchMock, {
+      ...currentAccountsHandlers(),
+      'GET /accounts/overview': () => ({
+        ...currentAccountsOverview(),
+        groups: currentAccountsOverview().groups.filter(
+          (group) => group.usage !== 'current',
+        ),
+      }),
+    })
+
+    const wrapper = await mountInApp(DashboardPage, {
+      route: '/',
+      global: { stubs: { Echarts: true } },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="dashboard-banner"]').exists()).toBe(
+        true,
+      )
+      expect(wrapper.find('[data-testid="balance-curve-chart"]').exists()).toBe(
+        true,
+      )
+    })
+    expect(
+      wrapper.find('[data-testid="dashboard-current-accounts"]').exists(),
+    ).toBe(false)
+    expect(
+      wrapper
+        .find('[data-testid="dashboard-current-accounts-skeleton"]')
+        .exists(),
+    ).toBe(false)
+  })
+
+  it('masks the balances and the total but keeps their state (DSH-05, CHG-45)', async () => {
+    installFakeApi(fetchMock, currentAccountsHandlers())
+    useAmountMaskStore().toggle()
+
+    const wrapper = await mountInApp(DashboardPage, {
+      route: '/',
+      global: { stubs: { Echarts: true } },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="dashboard-current-accounts"]').exists(),
+      ).toBe(true)
+    })
+    const card = wrapper.get('[data-testid="dashboard-current-accounts"]')
+    expect(card.text()).toContain('Compte Revolut')
+    expect(card.text()).not.toContain(euros(65_000))
+    expect(card.text()).not.toContain(euros(15_000))
+    expect(card.text()).not.toContain(euros(50_000))
+    const amounts = card.findAll('[data-masked]')
+    expect(amounts.map((amount) => amount.attributes('data-masked'))).toEqual([
+      'true',
+      'true',
+      'true',
+    ])
+    expect(
+      card
+        .get(
+          `[data-testid="current-account-${ids.current}"] [data-testid="current-account-balance"]`,
+        )
+        .attributes('data-state'),
+    ).toBe('belowThreshold')
+  })
+})
+
 describe('masked dashboard (DSH-05, CHG-45)', () => {
   it('masks the amounts and the chart values but keeps the states and the percentages', async () => {
     installFakeApi(fetchMock, {
@@ -777,6 +939,79 @@ describe('dashboard loading skeletons (CHG-47 to CHG-49, ADR 0036)', () => {
     expect(
       wrapper.find('[data-testid="forecast-scope-skeleton"]').exists(),
     ).toBe(false)
+  })
+
+  it('shows the current accounts skeleton under its title until the overview arrives', async () => {
+    useSkeletonCountsStore().forget()
+    const overviewAnswer = pending<unknown>()
+    installFakeApi(fetchMock, {
+      ...currentAccountsHandlers(),
+      'GET /accounts/overview': () => overviewAnswer.promise,
+    })
+
+    const wrapper = await mountDashboard()
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper
+          .find('[data-testid="dashboard-current-accounts-skeleton"]')
+          .exists(),
+      ).toBe(true)
+    })
+    const skeleton = wrapper.get(
+      '[data-testid="dashboard-current-accounts-skeleton"]',
+    )
+    expect(skeleton.text()).toContain('Comptes courants')
+    expect(skeleton.findAll('li')).toHaveLength(skeletonRowCount)
+    expect(
+      skeleton.element.closest('[role="status"]')?.getAttribute('aria-busy'),
+    ).toBe('true')
+
+    overviewAnswer.resolve(currentAccountsOverview())
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="dashboard-current-accounts"]').exists(),
+      ).toBe(true)
+    })
+    expect(
+      wrapper
+        .find('[data-testid="dashboard-current-accounts-skeleton"]')
+        .exists(),
+    ).toBe(false)
+  })
+
+  it('replaces failed current accounts with a retry state under their title', async () => {
+    let failing = true
+    installFakeApi(fetchMock, {
+      ...currentAccountsHandlers(),
+      'GET /accounts/overview': () =>
+        failing
+          ? apiFailure(500, { error: 'internal' })
+          : currentAccountsOverview(),
+    })
+
+    const wrapper = await mountDashboard()
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper
+          .find('[data-testid="dashboard-current-accounts-error"]')
+          .exists(),
+      ).toBe(true)
+    })
+    const error = wrapper.get(
+      '[data-testid="dashboard-current-accounts-error"]',
+    )
+    expect(error.text()).toContain('Comptes courants')
+    expect(error.text()).toContain('Chargement impossible')
+
+    failing = false
+    await error.get('[data-testid="load-error-retry"]').trigger('click')
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="dashboard-current-accounts"]').exists(),
+      ).toBe(true)
+    })
   })
 
   it('replaces a failed section with a retry state', async () => {
