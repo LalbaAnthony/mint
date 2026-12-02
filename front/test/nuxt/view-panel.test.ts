@@ -6,7 +6,15 @@ import ViewPanel from '~/components/ViewPanel.vue'
 import { mountInApp } from '../app'
 
 const { routeState } = vi.hoisted(() => ({
-  routeState: { path: '/', fullPath: '/', meta: { hideFab: false } },
+  routeState: {
+    path: '/',
+    fullPath: '/',
+    meta: { hideFab: false },
+    matched: [],
+    params: {},
+    query: {},
+    hash: '',
+  },
 }))
 
 mockNuxtImport('useRoute', () => () => reactive(routeState))
