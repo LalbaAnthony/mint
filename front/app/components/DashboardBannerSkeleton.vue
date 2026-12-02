@@ -6,7 +6,7 @@ const { t } = useI18n()
   <StatGrid :columns="4" data-testid="dashboard-banner-skeleton">
     <UCard>
       <div class="flex items-center gap-2 text-sm font-medium text-muted">
-        <UIcon :name="icons.belowThreshold" class="size-5 text-warning" />
+        <SkeletonCircle :size="20" />
         <SkeletonText width="md" />
       </div>
       <SkeletonText width="full" :lines="2" class="mt-2 text-sm" />

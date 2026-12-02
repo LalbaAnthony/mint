@@ -21,6 +21,7 @@ export const icons = {
   manualMode: 'lucide:hand',
   subscription: 'lucide:repeat',
   belowThreshold: 'lucide:triangle-alert',
+  noAlert: 'lucide:circle-check',
   negative: 'lucide:circle-alert',
   unconfirmed: 'lucide:circle-dashed',
   reconciled: 'lucide:link',

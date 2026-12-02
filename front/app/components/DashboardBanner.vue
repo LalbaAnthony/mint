@@ -11,6 +11,21 @@ const alertCount = computed(
   () => props.summary.alerts.length + props.summary.capAlerts.length,
 )
 
+const alertIcon = computed(() =>
+  alertCount.value > 0
+    ? { name: icons.belowThreshold, class: 'text-warning' }
+    : { name: icons.noAlert, class: 'text-success' },
+)
+
+function counterTone(count: number) {
+  return count > 0 ? 'accent' : 'neutral'
+}
+
+const counterToneClasses = {
+  accent: 'bg-accent-fill text-accent-on-fill',
+  neutral: 'bg-elevated text-muted',
+} as const
+
 const manualPaymentsLink = computed(() => {
   const next = props.summary.nextManualPayment
   return next === null
@@ -28,7 +43,11 @@ const proposalsLink = computed(() => {
   <StatGrid :columns="4" data-testid="dashboard-banner">
     <UCard data-testid="dashboard-alerts">
       <p class="flex items-center gap-2 text-sm font-medium text-muted">
-        <UIcon :name="icons.belowThreshold" class="size-5 text-warning" />
+        <UIcon
+          :name="alertIcon.name"
+          :class="['size-5', alertIcon.class]"
+          data-testid="dashboard-alerts-icon"
+        />
         {{ t('dashboard.alerts', alertCount) }}
       </p>
       <ul v-if="alertCount > 0" class="mt-2 flex flex-col gap-1">
@@ -83,7 +102,12 @@ const proposalsLink = computed(() => {
           {{ t('dashboard.manualPayments') }}
         </span>
         <span
-          class="rounded-full bg-accent-fill px-2 text-xs font-semibold text-accent-on-fill tabular-nums"
+          :class="[
+            'rounded-full px-2 text-xs font-semibold tabular-nums',
+            counterToneClasses[counterTone(summary.manualPaymentsCount)],
+          ]"
+          :data-tone="counterTone(summary.manualPaymentsCount)"
+          data-testid="dashboard-counter"
         >
           {{ summary.manualPaymentsCount }}
         </span>
@@ -100,7 +124,12 @@ const proposalsLink = computed(() => {
           {{ t('dashboard.toCategorize') }}
         </span>
         <span
-          class="rounded-full bg-accent-fill px-2 text-xs font-semibold text-accent-on-fill tabular-nums"
+          :class="[
+            'rounded-full px-2 text-xs font-semibold tabular-nums',
+            counterToneClasses[counterTone(summary.toCategorizeCount)],
+          ]"
+          :data-tone="counterTone(summary.toCategorizeCount)"
+          data-testid="dashboard-counter"
         >
           {{ summary.toCategorizeCount }}
         </span>
@@ -117,7 +146,12 @@ const proposalsLink = computed(() => {
           {{ t('dashboard.proposals') }}
         </span>
         <span
-          class="rounded-full bg-accent-fill px-2 text-xs font-semibold text-accent-on-fill tabular-nums"
+          :class="[
+            'rounded-full px-2 text-xs font-semibold tabular-nums',
+            counterToneClasses[counterTone(summary.pendingProposalsCount)],
+          ]"
+          :data-tone="counterTone(summary.pendingProposalsCount)"
+          data-testid="dashboard-counter"
         >
           {{ summary.pendingProposalsCount }}
         </span>

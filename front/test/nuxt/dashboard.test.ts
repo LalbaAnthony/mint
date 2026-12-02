@@ -570,6 +570,49 @@ describe('dashboard banner (DSH-04, CHG-65)', () => {
     expect(manualPayments.attributes('href')).toBe('/calendar')
   })
 
+  it('renders the zero counters and the empty alerts card in neutral tones (ADR 0039)', async () => {
+    const handlers = dashboardHandlers()
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      'GET /forecast/curve?horizonMonths=3': () => curve(),
+      ...handlers,
+      'GET /dashboard/summary': () => ({
+        ...handlers['GET /dashboard/summary'](),
+        alerts: [],
+        capAlerts: [],
+        manualPaymentsCount: 0,
+        nextManualPayment: null,
+        toCategorizeCount: 0,
+        pendingProposalsCount: 0,
+      }),
+    })
+
+    const wrapper = await mountInApp(DashboardPage, {
+      route: '/',
+      global: { stubs: { Echarts: true } },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="dashboard-banner"]').exists()).toBe(
+        true,
+      )
+    })
+    const counters = wrapper.findAll('[data-testid="dashboard-counter"]')
+    expect(counters.map((counter) => counter.text())).toEqual(['0', '0', '0'])
+    for (const counter of counters) {
+      expect(counter.attributes('data-tone')).toBe('neutral')
+      expect(counter.classes()).toEqual(
+        expect.arrayContaining(['bg-elevated', 'text-muted']),
+      )
+      expect(counter.classes()).not.toContain('bg-accent-fill')
+    }
+    const alertsIcon = wrapper.get('[data-testid="dashboard-alerts-icon"]')
+    expect(alertsIcon.classes()).toContain('text-success')
+    expect(alertsIcon.classes()).not.toContain('text-warning')
+    expect(alertsIcon.html()).toContain('circle-check')
+  })
+
   it('shows the alert and the coral counters, without any wealth', async () => {
     installFakeApi(fetchMock, {
       ...referentialHandlers(),
@@ -615,6 +658,20 @@ describe('dashboard banner (DSH-04, CHG-65)', () => {
     expect(
       wrapper.get('[data-testid="dashboard-proposals"]').attributes('href'),
     ).toBe('/import?batch=00000000-0000-4000-8000-0000000000aa')
+    const counters = wrapper.findAll('[data-testid="dashboard-counter"]')
+    expect(counters.map((counter) => counter.attributes('data-tone'))).toEqual([
+      'accent',
+      'accent',
+      'accent',
+    ])
+    for (const counter of counters) {
+      expect(counter.classes()).toEqual(
+        expect.arrayContaining(['bg-accent-fill', 'text-accent-on-fill']),
+      )
+    }
+    const alertsIcon = wrapper.get('[data-testid="dashboard-alerts-icon"]')
+    expect(alertsIcon.classes()).toContain('text-warning')
+    expect(alertsIcon.html()).toContain('triangle-alert')
     await vi.waitFor(
       () => {
         expect(
