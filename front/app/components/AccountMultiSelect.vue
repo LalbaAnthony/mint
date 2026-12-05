@@ -35,10 +35,9 @@ function choose(values: string[]): void {
       <span v-else :class="ui.value()" data-testid="account-multi-select-value">
         <template v-for="(item, index) in selectedItems" :key="item.value">
           <template v-if="index > 0">, </template>
-          <AccountOptionIcon
-            :visual="item.visual"
-            class="me-1 align-middle"
-          />{{ item.label }}
+          <AccountOptionIcon :visual="item.visual" class="me-1 align-top" />{{
+            item.label
+          }}
         </template>
       </span>
     </template>

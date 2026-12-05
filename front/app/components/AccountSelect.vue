@@ -11,6 +11,12 @@ const selected = computed(() =>
   props.items.find((item) => item.value === model.value),
 )
 
+// USelect sizes its leading padding from its slots, which are not reactive: a
+// leading icon, rendered by the slot instead, keeps that padding in step.
+const leadingIcon = computed(() =>
+  selected.value === undefined ? undefined : icons.accounts,
+)
+
 function choose(value: string): void {
   const item = props.items.find((candidate) => candidate.value === value)
   if (item !== undefined) {
@@ -20,7 +26,12 @@ function choose(value: string): void {
 </script>
 
 <template>
-  <USelect :model-value="model" :items="options" @update:model-value="choose">
+  <USelect
+    :model-value="model"
+    :items="options"
+    :leading-icon="leadingIcon"
+    @update:model-value="choose"
+  >
     <template v-if="selected !== undefined" #leading>
       <AccountOptionIcon :visual="selected.visual" />
     </template>

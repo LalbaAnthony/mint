@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import {
   administratorEmail,
   administratorPassword,
@@ -31,6 +31,21 @@ async function createAccount(page: Page, name: string): Promise<void> {
   await expect(form).toBeHidden()
 }
 
+async function bounds(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (box === null) {
+    throw new Error(`${locator.toString()} is not rendered`)
+  }
+  return box
+}
+
+async function expectIconBeforeValue(page: Page, testId: string) {
+  const select = page.getByTestId(testId)
+  const icon = await bounds(select.locator('[data-slot="leading"] > *'))
+  const value = await bounds(select.locator('[data-slot="value"]'))
+  expect(icon.x + icon.width).toBeLessThanOrEqual(value.x)
+}
+
 async function recordExpense(
   page: Page,
   account: string,
@@ -43,6 +58,7 @@ async function recordExpense(
   const form = page.getByTestId('operation-form')
   await expect(form).toBeVisible()
   await choose(page, 'operation-source', account)
+  await expectIconBeforeValue(page, 'operation-source')
   await page.getByTestId('operation-amount').fill(amount)
   await page.getByTestId('operation-label').fill(label)
   if (category !== undefined) {
@@ -107,6 +123,26 @@ test('OPE-01, CPT-04: record an expense from the quick add and see the account b
   await expect(page.getByTestId('usage-group-current')).toContainText(
     euros(195_450),
   )
+  guard.assertClean()
+})
+
+test('OPE-05, CHG-106: the account filter keeps its height with the icons of the chosen accounts', async ({
+  page,
+}) => {
+  const guard = guardPage(page)
+  await createAccount(page, `Courant filtre ${Date.now()}`)
+  await page.goto('/operations')
+  await page.getByTestId('operations-filters-toggle').click()
+  const filter = page.getByTestId('filter-accounts')
+  const empty = await bounds(filter)
+
+  await filter.click()
+  await page.getByRole('option').first().click()
+  await page.keyboard.press('Escape')
+
+  const value = page.getByTestId('account-multi-select-value')
+  await expect(value.locator('[data-testid^="account-icon-"]')).toBeVisible()
+  expect((await bounds(filter)).height).toBe(empty.height)
   guard.assertClean()
 })
 

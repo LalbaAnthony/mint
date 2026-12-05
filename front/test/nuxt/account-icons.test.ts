@@ -216,6 +216,25 @@ describe('account selects (CHG-106)', () => {
     ).toBe(true)
   })
 
+  it('makes room for the icon of a value set after mounting, then gives it back', async () => {
+    const chosen = await mountSuspended(AccountSelect, {
+      props: { items, modelValue: ids.livret },
+    })
+    const empty = await mountSuspended(AccountSelect, {
+      props: { items, modelValue: undefined },
+    })
+    const base = (wrapper: typeof chosen) =>
+      wrapper.get('[data-slot="base"]').classes()
+    const emptyClasses = base(empty)
+
+    await empty.setProps({ modelValue: ids.livret })
+    expect(base(empty)).toEqual(base(chosen))
+    expect(base(empty)).not.toEqual(emptyClasses)
+
+    await empty.setProps({ modelValue: undefined })
+    expect(base(empty)).toEqual(emptyClasses)
+  })
+
   it('shows no icon without a choice and emits the chosen value', async () => {
     const wrapper = await mountSuspended(AccountSelect, {
       props: { items, modelValue: undefined },
