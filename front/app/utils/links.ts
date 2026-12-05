@@ -1,9 +1,19 @@
-import type { LocationQuery } from 'vue-router'
+import type { LocationQuery, RouteLocationRaw } from 'vue-router'
+import { resourceIdParamsSchema } from '@mint/shared/schemas/admin'
 import { isoDateSchema } from '@mint/shared/schemas/common'
 import type { CalendarDeepLink } from '~~/types/notifications'
 
 export function readHashToken(hash: string): string | null {
   return new URLSearchParams(hash.replace(/^#/, '')).get('token')
+}
+
+export function accountOperationsLink(accountId: string): RouteLocationRaw {
+  return { path: '/operations', query: { account: accountId } }
+}
+
+export function linkedOperationAccountIds(query: LocationQuery): string[] {
+  const parsed = resourceIdParamsSchema.safeParse({ id: query.account })
+  return parsed.success ? [parsed.data.id] : []
 }
 
 export function calendarDeepLink(

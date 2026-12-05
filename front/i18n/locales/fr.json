@@ -124,6 +124,8 @@
     "archivedNotice": "{name} archivé. | {name} archivé, ainsi que son moyen de paiement. | {name} archivé, ainsi que ses {n} moyens de paiement.",
     "restoredNotice": "{name} restauré.",
     "archivedSection": "Comptes archivés ({n})",
+    "viewOperations": "Voir les opérations",
+    "viewOperationsOf": "Voir les opérations de {name}",
     "deleteTitle": "Supprimer le compte",
     "deleteEffect": "{name} sera supprimé définitivement. | {name} sera supprimé définitivement, ainsi que son moyen de paiement. | {name} sera supprimé définitivement, ainsi que ses {n} moyens de paiement.",
     "natureWithProduct": "{nature} ({product})",

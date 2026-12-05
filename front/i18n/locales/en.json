@@ -124,6 +124,8 @@
     "archivedNotice": "{name} archived. | {name} archived, with its payment method. | {name} archived, with its {n} payment methods.",
     "restoredNotice": "{name} restored.",
     "archivedSection": "Archived accounts ({n})",
+    "viewOperations": "View operations",
+    "viewOperationsOf": "View operations of {name}",
     "deleteTitle": "Delete the account",
     "deleteEffect": "{name} will be deleted for good. | {name} will be deleted for good, with its payment method. | {name} will be deleted for good, with its {n} payment methods.",
     "natureWithProduct": "{nature} ({product})",

@@ -28,6 +28,12 @@ function actionItems(account: Account): DropdownMenuItem[][] {
   return [
     [
       {
+        label: t('accounts.viewOperations'),
+        icon: icons.operations,
+        to: accountOperationsLink(account.id),
+        disabled: connectivity.offline,
+      },
+      {
         label: t('common.restore'),
         icon: icons.restore,
         disabled: connectivity.offline,
@@ -84,6 +90,7 @@ function actionItems(account: Account): DropdownMenuItem[][] {
               concealable
               class="text-sm font-semibold"
             />
+            <AccountOperationsButton :account="account" />
             <UDropdownMenu
               :items="actionItems(account)"
               :content="{ align: 'end' }"

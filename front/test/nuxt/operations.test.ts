@@ -31,8 +31,8 @@ const listPath = '/operations?page=1&pageSize=50&sort=date&order=desc'
 const initialWidth = window.innerWidth
 const mounted: { unmount: () => void }[] = []
 
-async function mountPage() {
-  const wrapper = await mountInApp(OperationsPage, { route: '/operations' })
+async function mountPage(route = '/operations') {
+  const wrapper = await mountInApp(OperationsPage, { route })
   mounted.push(wrapper)
   return wrapper
 }
@@ -144,6 +144,54 @@ describe('operations list (OPE-03 to OPE-05)', () => {
         ),
       ).toBe(true)
     })
+  })
+})
+
+describe('operations of an account (OPE-05, ADR 0040)', () => {
+  it('opens filtered on the linked account, with the filters folded', async () => {
+    const filteredPath = `${listPath}&accountIds=${ids.current}`
+    const api = installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [`GET ${filteredPath}`]: () => page(),
+    })
+
+    const wrapper = await mountPage(`/operations?account=${ids.current}`)
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="operations-list"]').exists()).toBe(
+        true,
+      )
+    })
+    const listRequests = api.requests
+      .map((request) => request.path)
+      .filter((path) => path.startsWith('/operations?'))
+    expect(listRequests).toEqual([filteredPath])
+    const toggle = wrapper.get('[data-testid="operations-filters-toggle"]')
+    expect(toggle.text()).toBe('Filtres (1)')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('ignores an account parameter that is not an identifier', async () => {
+    const api = installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [`GET ${listPath}`]: () => page(),
+    })
+
+    const wrapper = await mountPage('/operations?account=unknown')
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="operations-list"]').exists()).toBe(
+        true,
+      )
+    })
+    expect(
+      api.requests
+        .map((request) => request.path)
+        .filter((path) => path.startsWith('/operations?')),
+    ).toEqual([listPath])
+    expect(
+      wrapper.get('[data-testid="operations-filters-toggle"]').text(),
+    ).toBe('Filtres')
   })
 })
 

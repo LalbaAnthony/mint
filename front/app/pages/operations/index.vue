@@ -23,6 +23,7 @@ const route = useRoute()
 const connectivity = useConnectivityStore()
 const filters = ref<OperationFilterState>({
   ...emptyOperationFilters(),
+  accountIds: linkedOperationAccountIds(route.query),
   status: route.query.status === 'to_categorize' ? 'to_categorize' : undefined,
 })
 const sorting = ref<OperationSorting>({ sort: 'date', order: 'desc' })

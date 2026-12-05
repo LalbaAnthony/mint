@@ -489,3 +489,119 @@ describe('reorder mode (CPT-01)', () => {
     })
   })
 })
+
+describe('operations of an account (OPE-05, ADR 0040)', () => {
+  const archived = account({
+    id: '00000000-0000-4000-8000-0000000000a9',
+    name: 'Compte Revolut',
+    archivedAt: '2026-11-01T10:00:00.000Z',
+    currentBalanceCents: 0,
+  })
+
+  afterEach(() => {
+    useConnectivityStore().backOnline()
+  })
+
+  async function mountAccounts() {
+    installFakeApi(fetchMock, {
+      'GET /accounts/overview': () => ({ ...usOverview, archived: [archived] }),
+      'GET /payment-methods': () => [],
+    })
+    const wrapper = await mountAccountsPage()
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find(`[data-testid="account-${current.id}"]`).exists(),
+      ).toBe(true)
+    })
+    return wrapper
+  }
+
+  it('links each active account row to its operations, by a button and the first menu entry', async () => {
+    const wrapper = await mountAccounts()
+    const row = wrapper.get(`[data-testid="account-${current.id}"]`)
+
+    const button = row.get('[data-testid="account-operations"]')
+    expect(button.attributes('href')).toBe(`/operations?account=${current.id}`)
+    expect(button.attributes('aria-label')).toBe(
+      'Voir les opérations de Compte courant',
+    )
+    const items: unknown = row
+      .getComponent({ name: 'UDropdownMenu' })
+      .props('items')
+    expect(items).toMatchObject([
+      [
+        {
+          label: 'Voir les opérations',
+          icon: icons.operations,
+          to: { path: '/operations', query: { account: current.id } },
+          disabled: false,
+        },
+        { label: 'Modifier' },
+        { label: 'Ajouter un moyen de paiement' },
+        { label: 'Relevés et écarts' },
+        { label: 'Archiver' },
+      ],
+      [{ label: 'Supprimer' }],
+    ])
+  })
+
+  it('hides the button in reorder mode', async () => {
+    const wrapper = await mountAccounts()
+
+    await wrapper.get('[data-testid="accounts-reorder"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="account-operations"]').exists()).toBe(
+      false,
+    )
+  })
+
+  it('links each archived account row to its operations', async () => {
+    const wrapper = await mountAccounts()
+    const section = wrapper.get('[data-testid="archived-accounts"]')
+
+    await section
+      .get('[data-testid="archived-accounts-toggle"]')
+      .trigger('click')
+
+    await vi.waitFor(() => {
+      expect(section.text()).toContain('Compte Revolut')
+    })
+    const row = section.get(`[data-testid="archived-account-${archived.id}"]`)
+    expect(
+      row.get('[data-testid="account-operations"]').attributes('href'),
+    ).toBe(`/operations?account=${archived.id}`)
+    const items: unknown = row
+      .getComponent({ name: 'UDropdownMenu' })
+      .props('items')
+    expect(items).toMatchObject([
+      [
+        {
+          label: 'Voir les opérations',
+          to: { path: '/operations', query: { account: archived.id } },
+          disabled: false,
+        },
+        { label: 'Restaurer' },
+      ],
+      [{ label: 'Supprimer' }],
+    ])
+  })
+
+  it('disables the button and the menu entry offline', async () => {
+    const wrapper = await mountAccounts()
+
+    useConnectivityStore().wentOffline()
+    await nextTick()
+
+    const row = wrapper.get(`[data-testid="account-${current.id}"]`)
+    const button = row.get('[data-testid="account-operations"]')
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('href')).toBeUndefined()
+    const items: unknown = row
+      .getComponent({ name: 'UDropdownMenu' })
+      .props('items')
+    expect(items).toMatchObject([
+      [{ label: 'Voir les opérations', disabled: true }, {}, {}, {}, {}],
+      [{}],
+    ])
+  })
+})

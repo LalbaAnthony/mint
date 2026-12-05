@@ -56,6 +56,12 @@ function actionItems(account: Account): DropdownMenuItem[][] {
   return [
     [
       {
+        label: t('accounts.viewOperations'),
+        icon: icons.operations,
+        to: accountOperationsLink(account.id),
+        disabled: connectivity.offline,
+      },
+      {
         label: t('common.edit'),
         icon: icons.edit,
         disabled: connectivity.offline,
@@ -242,21 +248,23 @@ function actionItems(account: Account): DropdownMenuItem[][] {
               @click="move(index, 1)"
             />
           </template>
-          <UDropdownMenu
-            v-else
-            :items="actionItems(account)"
-            :content="{ align: 'end' }"
-          >
-            <UButton
-              :icon="icons.rowActions"
-              :aria-label="t('common.actionsFor', { name: account.name })"
-              :class="touchIconButtonClass"
-              color="neutral"
-              variant="ghost"
-              square
-              data-testid="account-actions"
-            />
-          </UDropdownMenu>
+          <template v-else>
+            <AccountOperationsButton :account="account" />
+            <UDropdownMenu
+              :items="actionItems(account)"
+              :content="{ align: 'end' }"
+            >
+              <UButton
+                :icon="icons.rowActions"
+                :aria-label="t('common.actionsFor', { name: account.name })"
+                :class="touchIconButtonClass"
+                color="neutral"
+                variant="ghost"
+                square
+                data-testid="account-actions"
+              />
+            </UDropdownMenu>
+          </template>
         </ListRow>
         <PaymentMethodList
           v-if="isExpanded(account) && !reordering"
