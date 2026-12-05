@@ -206,6 +206,7 @@ export type AccountAttributes = {
   interestMethod: InterestMethod | null
   capitalization: Capitalization | null
   anniversaryDate: string | null
+  icon: string | null
   sortOrder: number
   archivedAt: Date | null
   createdAt: Date
@@ -223,6 +224,7 @@ export type AccountCreationAttributes = Optional<
   | 'interestMethod'
   | 'capitalization'
   | 'anniversaryDate'
+  | 'icon'
   | 'sortOrder'
   | 'archivedAt'
   | 'createdAt'

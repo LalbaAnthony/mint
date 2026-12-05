@@ -149,7 +149,7 @@ async function submit(): Promise<void> {
           <AmountInput v-model="state.amount" data-testid="envelope-amount" />
         </AppFormField>
         <AppFormField :label="t('envelopes.fields.source')" name="source">
-          <USelect
+          <AccountSelect
             v-model="state.source"
             :items="sourceItems"
             class="w-full"

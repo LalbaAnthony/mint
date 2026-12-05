@@ -20,6 +20,7 @@ import {
   createSchedule,
   envelopeBody,
   expenseScheduleBody,
+  pngIconDataUrl,
   readId,
   transferBody,
 } from '../tests/fixtures.js'
@@ -36,7 +37,9 @@ const exportDocumentSchema = z.object({
     email: z.string(),
     defaultAccountId: z.uuid().nullable(),
   }),
-  accounts: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  accounts: z.array(
+    z.object({ id: z.uuid(), name: z.string(), icon: z.string().nullable() }),
+  ),
   operations: z.array(
     z.object({ label: z.string(), tagIds: z.array(z.uuid()) }),
   ),
@@ -78,7 +81,7 @@ async function signedInUser(role: 'user' | 'admin' = 'user') {
 }
 
 async function populate(client: TestClient): Promise<void> {
-  const currentId = await createAccount(client)
+  const currentId = await createAccount(client, { icon: pngIconDataUrl() })
   const livretId = await createSavingsAccount(client)
   const peaId = await createAccount(client, {
     name: 'PEA',
@@ -251,6 +254,11 @@ describe('US-19 export (AUTH-08)', () => {
       'Livret A',
       'PEA',
     ])
+    expect(document.accounts.map((account) => account.icon)).toEqual([
+      pngIconDataUrl(),
+      null,
+      null,
+    ])
     expect(document.profile.defaultAccountId).toBe(
       document.accounts.find((account) => account.name === 'Compte courant')
         ?.id,
@@ -263,6 +271,9 @@ describe('US-19 export (AUTH-08)', () => {
     ])
 
     expect(csvLines(entries.get('comptes.csv'))).toHaveLength(1 + 3)
+    expect(entries.get('comptes.csv')?.toString('utf8')).not.toContain(
+      'data:image',
+    )
     expect(csvLines(entries.get('echeances.csv'))).toHaveLength(1 + 1)
     expect(csvLines(entries.get('categories.csv'))).toHaveLength(
       1 + document.categories.length,

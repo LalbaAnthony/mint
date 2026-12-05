@@ -6,7 +6,7 @@ import {
 } from '@mint/shared/schemas/rules'
 import type { CreateRuleRequest } from '@mint/shared/types/rules'
 import { ruleFormSchema } from '~~/schemas/forms'
-import type { SelectItem } from '~~/types/forms'
+import type { AccountOption, SelectItem } from '~~/types/forms'
 import type {
   RuleActionKind,
   RuleFormModalEmits,
@@ -93,12 +93,9 @@ const signItems = computed<SelectItem<CreateRuleRequest['sign']>[]>(() =>
   ruleSigns.map((sign) => ({ label: t(`rules.signs.${sign}`), value: sign })),
 )
 
-const accountItems = computed<SelectItem<string>[]>(() => [
-  { label: t('rules.anyAccount'), value: anyAccount },
-  ...referentials.activeAccounts.map((account) => ({
-    label: account.name,
-    value: account.id,
-  })),
+const accountItems = computed<AccountOption[]>(() => [
+  symbolOption(t('rules.anyAccount'), anyAccount, icons.allAccounts),
+  ...referentials.activeAccounts.map(accountOption),
 ])
 
 const actionItems = computed<SelectItem<RuleActionKind>[]>(() => [
@@ -115,10 +112,10 @@ const categoryItems = computed<SelectItem<string>[]>(() =>
   ).flatMap((group) => group.options),
 )
 
-const transferItems = computed<SelectItem<string>[]>(() =>
+const transferItems = computed<AccountOption[]>(() =>
   referentials.activeAccounts
     .filter((account) => account.id !== state.accountId)
-    .map((account) => ({ label: account.name, value: account.id })),
+    .map(accountOption),
 )
 
 function centsOf(text: string): number | null {
@@ -200,7 +197,7 @@ async function submit(): Promise<void> {
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AppFormField :label="t('rules.fields.account')" name="accountId">
-            <USelect
+            <AccountSelect
               v-model="state.accountId"
               :items="accountItems"
               class="w-full"
@@ -249,7 +246,7 @@ async function submit(): Promise<void> {
           :label="t('rules.fields.transferAccount')"
           name="transferAccountId"
         >
-          <USelect
+          <AccountSelect
             v-model="state.transferAccountId"
             :items="transferItems"
             class="w-full"

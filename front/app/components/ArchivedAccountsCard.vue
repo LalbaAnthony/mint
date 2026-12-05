@@ -76,6 +76,11 @@ function actionItems(account: Account): DropdownMenuItem[][] {
             v-bind="linkedTargetAttributes(account.id === highlightedId)"
           >
             <div class="flex min-w-0 flex-1 items-center gap-2">
+              <AccountIcon
+                :name="account.name"
+                :usage="account.usage"
+                :icon="account.icon"
+              />
               <span class="truncate text-sm text-muted">{{
                 account.name
               }}</span>

@@ -21,7 +21,7 @@ import type {
   TriggerMode,
 } from '@mint/shared/types/schedules'
 import { scheduleFormSchema } from '~~/schemas/forms'
-import type { SelectItem } from '~~/types/forms'
+import type { AccountOption, SelectItem } from '~~/types/forms'
 import type {
   ScheduleEndMode,
   ScheduleFormModalEmits,
@@ -174,7 +174,7 @@ const sourceItems = computed(() =>
   ),
 )
 
-const accountItems = computed<SelectItem<string>[]>(() =>
+const accountItems = computed<AccountOption[]>(() =>
   referentials.accounts
     .filter(
       (account) =>
@@ -182,7 +182,7 @@ const accountItems = computed<SelectItem<string>[]>(() =>
         account.id === state.sourceAccountId ||
         account.id === state.targetAccountId,
     )
-    .map((account) => ({ label: account.name, value: account.id })),
+    .map(accountOption),
 )
 
 const categoryItems = computed<SelectItem<string>[]>(() =>
@@ -378,7 +378,7 @@ async function submit(): Promise<void> {
             :label="t('operations.fields.sourceAccount')"
             name="sourceAccountId"
           >
-            <USelect
+            <AccountSelect
               v-model="state.sourceAccountId"
               :items="accountItems"
               class="w-full"
@@ -389,7 +389,7 @@ async function submit(): Promise<void> {
             :label="t('operations.fields.targetAccount')"
             name="targetAccountId"
           >
-            <USelect
+            <AccountSelect
               v-model="state.targetAccountId"
               :items="accountItems"
               class="w-full"
@@ -399,7 +399,7 @@ async function submit(): Promise<void> {
         </div>
         <template v-else>
           <AppFormField :label="t('operations.fields.source')" name="source">
-            <USelect
+            <AccountSelect
               v-model="state.source"
               :items="sourceItems"
               class="w-full"

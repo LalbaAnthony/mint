@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SelectItem } from '~~/types/forms'
+import type { AccountOption, SelectItem } from '~~/types/forms'
 
 const accountId = defineModel<string | null>('accountId', { required: true })
 
@@ -9,12 +9,9 @@ const view = useForecastViewStore()
 
 const aggregateValue = 'aggregate'
 
-const accountItems = computed<SelectItem<string>[]>(() => [
-  { label: t('forecast.allAccounts'), value: aggregateValue },
-  ...referentials.activeAccounts.map((account) => ({
-    label: account.name,
-    value: account.id,
-  })),
+const accountItems = computed<AccountOption[]>(() => [
+  symbolOption(t('forecast.allAccounts'), aggregateValue, icons.allAccounts),
+  ...referentials.activeAccounts.map(accountOption),
 ])
 
 const selectedAccount = computed({
@@ -35,7 +32,7 @@ const horizonItems = computed<SelectItem<number>[]>(() =>
 <template>
   <div class="flex flex-wrap items-end gap-2">
     <UFormField :label="t('forecast.scope')" class="min-w-48 flex-1">
-      <USelect
+      <AccountSelect
         v-model="selectedAccount"
         :items="accountItems"
         class="w-full"

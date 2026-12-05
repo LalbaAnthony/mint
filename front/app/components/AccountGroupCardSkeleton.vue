@@ -23,6 +23,7 @@ defineProps<SkeletonCountProps>()
       >
         <ListRow as="div">
           <SkeletonControl kind="touch-icon-button" />
+          <SkeletonBlock shape="text" class="size-5 shrink-0" />
           <div class="min-w-0 flex-1">
             <SkeletonText :width="skeletonRowWidth(index)" class="text-sm" />
             <SkeletonText width="sm" class="text-xs" />

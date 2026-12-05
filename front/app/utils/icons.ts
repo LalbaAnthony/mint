@@ -1,6 +1,9 @@
 export const icons = {
   home: 'lucide:layout-dashboard',
   accounts: 'lucide:wallet',
+  allAccounts: 'lucide:wallet',
+  noAccount: 'lucide:ban',
+  removeAccountIcon: 'lucide:x',
   calendar: 'lucide:calendar-days',
   operations: 'lucide:receipt',
   more: 'lucide:ellipsis',

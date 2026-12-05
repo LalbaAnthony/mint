@@ -6,6 +6,7 @@ import {
   createTestContext,
   createTestUser,
 } from '../tests/context.js'
+import { pngIconDataUrl } from '../tests/fixtures.js'
 import type { TestClient, TestContext } from '../types/tests.js'
 
 let context: TestContext
@@ -121,6 +122,7 @@ describe('US-04 where my money is (CPT-01, CPT-08)', () => {
       interestMethod: null,
       capitalization: null,
       anniversaryDate: null,
+      icon: null,
       currentBalanceCents: 200_000,
       reconciliationGapCents: null,
       investment: null,
@@ -290,6 +292,80 @@ describe('PATCH /api/v1/accounts/:id', () => {
     )
 
     expect(response.status).toBe(404)
+  })
+})
+
+describe('account icon (CPT-09, ADR 0041)', () => {
+  it('stores an icon at creation, keeps it on an unrelated change and removes it with null', async () => {
+    const client = await loggedInClient()
+    const icon = pngIconDataUrl()
+
+    const created = await client.post('/accounts', accountInput({ icon }))
+    const renamed = await client.patch(`/accounts/${created.body.id}`, {
+      name: 'Compte joint',
+    })
+    const listed = await overview(client)
+    const removed = await client.patch(`/accounts/${created.body.id}`, {
+      icon: null,
+    })
+
+    expect(created.status).toBe(201)
+    expect(created.body.icon).toBe(icon)
+    expect(renamed.body.icon).toBe(icon)
+    expect(listed.groups[0]?.accounts[0]?.icon).toBe(icon)
+    expect(removed.status).toBe(200)
+    expect(removed.body.icon).toBeNull()
+  })
+
+  it('replaces the icon', async () => {
+    const client = await loggedInClient()
+    const id = await createAccount(client, { icon: pngIconDataUrl() })
+    const replacement = pngIconDataUrl(64, 64, 128)
+
+    const response = await client.patch(`/accounts/${id}`, {
+      icon: replacement,
+    })
+
+    expect(response.body.icon).toBe(replacement)
+  })
+
+  it.each([
+    ['another size', pngIconDataUrl(128, 128)],
+    ['more than 16 KiB once decoded', pngIconDataUrl(64, 64, 16 * 1024 + 1)],
+    ['a JPEG', pngIconDataUrl().replace('image/png', 'image/jpeg')],
+    ['an SVG', 'data:image/svg+xml;base64,PHN2Zy8+'],
+    ['a URL', 'https://example.org/icon.png'],
+  ])('rejects %s', async (_case, icon) => {
+    const client = await loggedInClient()
+
+    const response = await client.post('/accounts', accountInput({ icon }))
+
+    expect(response.status).toBe(400)
+    expect(response.body.issues).toEqual([
+      { path: ['icon'], message: 'invalid' },
+    ])
+  })
+
+  it('accepts a request body of an icon at the size limit', async () => {
+    const client = await loggedInClient()
+    const icon = pngIconDataUrl(64, 64, 16 * 1024)
+
+    const response = await client.post('/accounts', accountInput({ icon }))
+
+    expect(response.status).toBe(201)
+    expect(response.body.icon).toBe(icon)
+  })
+
+  it('refuses at the database level an icon that is not a WebP or PNG data URL', async () => {
+    const client = await loggedInClient()
+    const id = await createAccount(client)
+
+    await expect(
+      context.dependencies.sequelize.query(
+        'UPDATE accounts SET icon = :icon WHERE id = :id',
+        { replacements: { icon: 'https://example.org/icon.png', id } },
+      ),
+    ).rejects.toThrow(/accounts_icon_check/)
   })
 })
 

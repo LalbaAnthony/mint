@@ -44,9 +44,10 @@ export function paymentSourceItems(
 ): PaymentSourceItem[] {
   return accounts.flatMap((account) => {
     const accountValue: PaymentSourceValue = `account:${account.id}`
+    const visual = accountVisual(account)
     const accountItems: PaymentSourceItem[] =
       account.archivedAt === null || kept === accountValue
-        ? [{ label: account.name, value: accountValue }]
+        ? [{ label: account.name, value: accountValue, visual }]
         : []
     const methodItems = paymentMethods
       .filter((paymentMethod) => paymentMethod.accountId === account.id)
@@ -55,7 +56,13 @@ export function paymentSourceItems(
         const usable =
           paymentMethod.archivedAt === null && account.archivedAt === null
         return usable || kept === value
-          ? [{ label: `${paymentMethod.label} (${account.name})`, value }]
+          ? [
+              {
+                label: `${paymentMethod.label} (${account.name})`,
+                value,
+                visual,
+              },
+            ]
           : []
       })
     return [...accountItems, ...methodItems]

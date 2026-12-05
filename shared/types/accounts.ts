@@ -13,6 +13,7 @@ import type {
   updateAccountRequestSchema,
   updateRegulatedCapRequestSchema,
 } from '../schemas/accounts.js'
+import type { accountIconFormats } from '../schemas/account-icons.js'
 import type { InterestSettings } from './interest.js'
 import type { ValuationPoint } from './valuations.js'
 
@@ -49,6 +50,13 @@ export type AccountInput = {
   depositCapCents: number | null
   capitalizedInterestCents: number
   interest: InterestSettings | null
+}
+
+export type AccountIconFormat = (typeof accountIconFormats)[number]
+
+export type ImageDimensions = {
+  width: number
+  height: number
 }
 
 export type RegulatedCap = z.infer<typeof regulatedCapSchema>

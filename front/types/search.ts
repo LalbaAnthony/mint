@@ -3,6 +3,7 @@ import type { Account } from '@mint/shared/types/accounts'
 import type { Operation } from '@mint/shared/types/operations'
 import type { Schedule } from '@mint/shared/types/schedules'
 import type { SearchEnvelope } from '@mint/shared/types/search'
+import type { AccountIconProps } from './components'
 import type { MoneyVariant } from './referentials'
 
 export type SearchSection =
@@ -16,6 +17,7 @@ export type SearchTarget =
 
 export interface SearchPreviewItem extends CommandPaletteItem {
   amount?: SearchPreviewAmount
+  account?: AccountIconProps
 }
 
 export type SearchPreviewGroup = CommandPaletteGroup<SearchPreviewItem>

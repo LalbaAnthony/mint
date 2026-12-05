@@ -218,6 +218,7 @@ export function createModels(sequelize: Sequelize): Models {
       interestMethod: { type: DataTypes.TEXT, allowNull: true },
       capitalization: { type: DataTypes.TEXT, allowNull: true },
       anniversaryDate: { type: DataTypes.DATEONLY, allowNull: true },
+      icon: { type: DataTypes.TEXT, allowNull: true },
       sortOrder: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       archivedAt: { type: DataTypes.DATE, allowNull: true },
       ...timestamps,

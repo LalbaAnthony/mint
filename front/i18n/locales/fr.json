@@ -126,6 +126,15 @@
     "archivedSection": "Comptes archivés ({n})",
     "viewOperations": "Voir les opérations",
     "viewOperationsOf": "Voir les opérations de {name}",
+    "icon": {
+      "choose": "Choisir une icône",
+      "remove": "Retirer l'icône",
+      "errors": {
+        "unsupported": "Format non pris en charge : PNG, JPEG, WebP ou SVG.",
+        "too_large": "Fichier trop lourd : 5 Mo au plus.",
+        "unreadable": "Image illisible."
+      }
+    },
     "deleteTitle": "Supprimer le compte",
     "deleteEffect": "{name} sera supprimé définitivement. | {name} sera supprimé définitivement, ainsi que son moyen de paiement. | {name} sera supprimé définitivement, ainsi que ses {n} moyens de paiement.",
     "natureWithProduct": "{nature} ({product})",

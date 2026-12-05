@@ -41,6 +41,8 @@ const resourceErrors = {
   404: errorResponse('Unknown account'),
 }
 
+const accountRequestBody = { format: 'json', limit: '32kb' } as const
+
 export const accountOverviewRoute = defineUserRoute({
   method: 'get',
   path: '/accounts/overview',
@@ -89,6 +91,7 @@ export const createAccountRoute = defineUserRoute({
     'Create an account, placed last in its usage; it becomes the default account when none is set (ADR 0033)',
   tag,
   body: createAccountRequestSchema,
+  requestBody: accountRequestBody,
   params: noParams,
   responses: {
     201: { description: 'Account created', schema: accountSchema },
@@ -126,9 +129,11 @@ export const createAccountRoute = defineUserRoute({
 export const updateAccountRoute = defineUserRoute({
   method: 'patch',
   path: '/accounts/:id',
-  summary: 'Modify an active account; a new usage places it last',
+  summary:
+    'Modify an active account; a new usage places it last; a null icon removes it (CPT-09)',
   tag,
   body: updateAccountRequestSchema,
+  requestBody: accountRequestBody,
   params: resourceIdParamsSchema,
   responses: {
     200: { description: 'Account modified', schema: accountSchema },

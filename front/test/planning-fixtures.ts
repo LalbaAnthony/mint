@@ -66,6 +66,7 @@ export function account(overrides: Partial<Account> = {}): Account {
     interestMethod: null,
     capitalization: null,
     anniversaryDate: null,
+    icon: null,
     sortOrder: 0,
     archivedAt: null,
     currentBalanceCents: 200_000,

@@ -10,7 +10,7 @@ import type {
   ImportBatch,
   ImportBatchView,
 } from '@mint/shared/types/imports'
-import type { SelectItem } from '~~/types/forms'
+import type { AccountOption } from '~~/types/forms'
 import type { ImportStep, RowDecisionState } from '~~/types/imports'
 
 const { t } = useI18n()
@@ -32,11 +32,8 @@ function notifyFailure(error: unknown): void {
   toast.add({ title: errorMessage(error), icon: icons.error, color: 'error' })
 }
 
-const accountItems = computed<SelectItem<string>[]>(() =>
-  referentials.activeAccounts.map((account) => ({
-    label: account.name,
-    value: account.id,
-  })),
+const accountItems = computed<AccountOption[]>(() =>
+  referentials.activeAccounts.map(accountOption),
 )
 
 const historyState = useLoadState({ onError: notifyFailure })
@@ -323,7 +320,7 @@ const historyRows = useRememberedCount(
             name="accountId"
             class="min-w-48 flex-1"
           >
-            <USelect
+            <AccountSelect
               v-model="accountId"
               :items="accountItems"
               class="w-full"

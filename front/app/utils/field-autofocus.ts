@@ -26,14 +26,31 @@ export function isEmptyFieldValue(value: unknown): boolean {
   )
 }
 
+function isFocusable(candidate: Element | null): candidate is HTMLElement {
+  return (
+    candidate instanceof HTMLElement &&
+    candidate.tabIndex >= 0 &&
+    !candidate.matches(':disabled') &&
+    candidate.closest('[aria-hidden="true"]') === null
+  )
+}
+
+function labelledControl(element: HTMLElement): Element | null {
+  const label = element.querySelector('label[for]')
+  if (!(label instanceof HTMLLabelElement) || label.htmlFor === '') {
+    return null
+  }
+  const target = element.ownerDocument.getElementById(label.htmlFor)
+  return target !== null && element.contains(target) ? target : null
+}
+
 export function focusableControl(element: HTMLElement): HTMLElement | null {
+  const labelled = labelledControl(element)
+  if (isFocusable(labelled)) {
+    return labelled
+  }
   for (const candidate of element.querySelectorAll(focusableSelector)) {
-    if (
-      candidate instanceof HTMLElement &&
-      candidate.tabIndex >= 0 &&
-      !candidate.matches(':disabled') &&
-      candidate.closest('[aria-hidden="true"]') === null
-    ) {
+    if (isFocusable(candidate)) {
       return candidate
     }
   }

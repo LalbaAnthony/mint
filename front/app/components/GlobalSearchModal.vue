@@ -60,7 +60,12 @@ function accountItems(response: SearchResponse): SearchPreviewItem[] {
     label: account.name,
     suffix: account.archivedAt === null ? undefined : t('common.archived'),
     description: results.accountDetail(account),
-    icon: icons.accounts,
+    slot: 'account',
+    account: {
+      name: account.name,
+      usage: account.usage,
+      icon: account.icon,
+    },
     amount: {
       cents: account.currentBalanceCents,
       variant: 'balance',
@@ -206,6 +211,19 @@ const skeletonRows = useRememberedCount('search.preview', state, () =>
         @update:open="search.modalOpen = $event"
       >
         <template #item-trailing="{ item }">
+          <MoneyAmount
+            v-if="item.amount !== undefined"
+            v-bind="item.amount"
+            class="text-sm font-medium"
+          />
+        </template>
+        <template #account-leading="{ item }">
+          <AccountIcon
+            v-if="item.account !== undefined"
+            v-bind="item.account"
+          />
+        </template>
+        <template #account-trailing="{ item }">
           <MoneyAmount
             v-if="item.amount !== undefined"
             v-bind="item.amount"

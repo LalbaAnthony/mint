@@ -12,7 +12,7 @@ import type {
   TransactionOrigin,
   TransactionStatus,
 } from '@mint/shared/types/transactions'
-import type { SelectItem } from '~~/types/forms'
+import type { AccountOption, SelectItem } from '~~/types/forms'
 import type {
   OperationFilterState,
   OperationFiltersProps,
@@ -36,8 +36,8 @@ function amountError(field: 'minAmount' | 'maxAmount'): string | undefined {
   return unreadable ? t('validation.invalid_amount') : undefined
 }
 
-const accountItems = computed<SelectItem<string>[]>(() =>
-  props.accounts.map((account) => ({ label: account.name, value: account.id })),
+const accountItems = computed<AccountOption[]>(() =>
+  props.accounts.map(accountOption),
 )
 
 const groupItems = computed<SelectItem<OperationGroup>[]>(() =>
@@ -157,11 +157,9 @@ function reset(): void {
         />
       </AppFormField>
       <AppFormField :label="t('operations.filters.accounts')" name="accountIds">
-        <USelectMenu
+        <AccountMultiSelect
           v-model="filters.accountIds"
           :items="accountItems"
-          value-key="value"
-          multiple
           class="w-full"
           data-testid="filter-accounts"
         />

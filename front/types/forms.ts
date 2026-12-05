@@ -43,6 +43,31 @@ export type SelectItem<Value> = {
   value: Value
 }
 
+export type AccountOptionVisual =
+  | { kind: 'account'; name: string; usage: AccountUsage; icon: string | null }
+  | { kind: 'symbol'; icon: string }
+
+export type AccountOption<Value extends string = string> = SelectItem<Value> & {
+  visual: AccountOptionVisual
+}
+
+export type AccountIconFileError = 'unsupported' | 'too_large' | 'unreadable'
+
+export type AccountIconEncoding =
+  | { dataUrl: string; error: null }
+  | { dataUrl: null; error: AccountIconFileError }
+
+export type SquareSource = {
+  x: number
+  y: number
+  size: number
+}
+
+export type IconDrawStep = {
+  source: SquareSource | null
+  size: number
+}
+
 export type AccountFormState = {
   name: string
   nature: AccountNature
@@ -57,6 +82,7 @@ export type AccountFormState = {
   interestMethod: InterestMethod
   capitalization: Capitalization
   anniversaryDate: string
+  icon: string | null
 }
 
 export type AccountFormOutput = z.output<ReturnType<typeof accountFormSchema>>

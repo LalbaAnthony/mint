@@ -105,6 +105,39 @@ describe('field value lookup', () => {
   })
 })
 
+describe('focusable control of a field', () => {
+  function field(markup: string): HTMLElement {
+    const element = document.createElement('div')
+    element.innerHTML = markup
+    document.body.append(element)
+    return element
+  }
+
+  it('prefers the control named by the label, past a button placed before it (CPT-09)', () => {
+    const element = field(
+      '<label for="name-input">Nom</label><button type="button"></button><input id="name-input">',
+    )
+
+    expect(focusableControl(element)?.id).toBe('name-input')
+  })
+
+  it('falls back to the first focusable control when the label names none', () => {
+    const element = field(
+      '<label for="elsewhere">Nom</label><input disabled><button type="button" id="first"></button><input>',
+    )
+
+    expect(focusableControl(element)?.id).toBe('first')
+  })
+
+  it('ignores a named control that cannot take the focus', () => {
+    const element = field(
+      '<label for="name-input">Nom</label><button type="button" id="first"></button><input id="name-input" disabled>',
+    )
+
+    expect(focusableControl(element)?.id).toBe('first')
+  })
+})
+
 describe('AppForm autofocus (CHG-69)', () => {
   it('focuses the first field without a value, past a prefilled select and a filled input', async () => {
     await mountAttached(

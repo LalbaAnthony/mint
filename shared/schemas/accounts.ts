@@ -4,6 +4,7 @@ import type {
   RegulatedProduct,
   RegulatedProductIssue,
 } from '../types/accounts.js'
+import { accountIconSchema } from './account-icons.js'
 import {
   amountCentsSchema,
   isoDateSchema,
@@ -118,6 +119,7 @@ const accountFieldsSchema = z.object({
   interestMethod: interestMethodSchema.nullable().optional(),
   capitalization: capitalizationSchema.nullable().optional(),
   anniversaryDate: isoDateSchema.nullable().optional(),
+  icon: accountIconSchema.nullable().optional(),
 })
 
 export const createAccountRequestSchema = accountFieldsSchema
@@ -165,6 +167,7 @@ export const accountSchema = z
     interestMethod: interestMethodSchema.nullable(),
     capitalization: capitalizationSchema.nullable(),
     anniversaryDate: z.iso.date().nullable(),
+    icon: z.string().nullable(),
     currentBalanceCents: z.number().int(),
     reconciliationGapCents: z.number().int().nullable(),
     investment: investmentSummarySchema.nullable(),

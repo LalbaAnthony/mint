@@ -9,7 +9,11 @@ import type {
   PaymentMethodFormModalEmits,
   PaymentMethodFormModalProps,
 } from '~~/types/components'
-import type { PaymentMethodFormState, SelectItem } from '~~/types/forms'
+import type {
+  AccountOption,
+  PaymentMethodFormState,
+  SelectItem,
+} from '~~/types/forms'
 
 const props = defineProps<PaymentMethodFormModalProps>()
 const open = defineModel<boolean>('open', { required: true })
@@ -54,8 +58,8 @@ const kindItems = computed<SelectItem<PaymentMethodKind>[]>(() =>
   })),
 )
 
-const accountItems = computed<SelectItem<string>[]>(() =>
-  props.accounts.map((account) => ({ label: account.name, value: account.id })),
+const accountItems = computed<AccountOption[]>(() =>
+  props.accounts.map(accountOption),
 )
 
 async function submit(): Promise<void> {
@@ -126,7 +130,7 @@ async function submit(): Promise<void> {
           :label="t('paymentMethods.fields.account')"
           name="accountId"
         >
-          <USelect
+          <AccountSelect
             v-model="state.accountId"
             :items="accountItems"
             class="w-full"

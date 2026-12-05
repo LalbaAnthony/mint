@@ -18,12 +18,36 @@ describe('payment sources (PAY-04)', () => {
       archivedAt: '2026-10-01T00:00:00.000Z',
     }
 
+    const currentVisual = {
+      kind: 'account',
+      name: 'Compte courant',
+      usage: 'current',
+      icon: null,
+    }
+
     expect(
       paymentSourceItems([account(), livret], [card, archivedCard], undefined),
     ).toEqual([
-      { label: 'Compte courant', value: `account:${ids.current}` },
-      { label: 'Carte CA (Compte courant)', value: `method:${ids.card}` },
-      { label: 'Livret A', value: `account:${ids.livret}` },
+      {
+        label: 'Compte courant',
+        value: `account:${ids.current}`,
+        visual: currentVisual,
+      },
+      {
+        label: 'Carte CA (Compte courant)',
+        value: `method:${ids.card}`,
+        visual: currentVisual,
+      },
+      {
+        label: 'Livret A',
+        value: `account:${ids.livret}`,
+        visual: {
+          kind: 'account',
+          name: 'Livret A',
+          usage: 'savings',
+          icon: null,
+        },
+      },
     ])
     expect(
       paymentSourceItems(
@@ -34,7 +58,19 @@ describe('payment sources (PAY-04)', () => {
     ).toContainEqual({
       label: 'Ancienne (Compte courant)',
       value: `method:${archivedCard.id}`,
+      visual: currentVisual,
     })
+  })
+
+  it('shows the icon of its account on a payment method (CPT-09)', () => {
+    const icon = 'data:image/png;base64,AAAA'
+
+    const items = paymentSourceItems([account({ icon })], [card], undefined)
+
+    expect(items.map((item) => item.visual)).toEqual([
+      { kind: 'account', name: 'Compte courant', usage: 'current', icon },
+      { kind: 'account', name: 'Compte courant', usage: 'current', icon },
+    ])
   })
 
   it('converts between a source value and its account or payment method', () => {

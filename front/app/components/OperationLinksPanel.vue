@@ -5,7 +5,7 @@ import {
 } from '@mint/shared/schemas/operations'
 import { candidateListResponseSchema } from '@mint/shared/schemas/reconciliation'
 import type { ImportCandidate } from '@mint/shared/types/imports'
-import type { SelectItem } from '~~/types/forms'
+import type { AccountOption } from '~~/types/forms'
 import type { OperationLinksPanelProps } from '~~/types/planning'
 
 const props = defineProps<OperationLinksPanelProps>()
@@ -94,10 +94,10 @@ function dissociate(): Promise<void> {
   )
 }
 
-const counterpartItems = computed<SelectItem<string>[]>(() =>
+const counterpartItems = computed<AccountOption[]>(() =>
   referentials.activeAccounts
     .filter((account) => account.id !== props.operation.accountId)
-    .map((account) => ({ label: account.name, value: account.id })),
+    .map(accountOption),
 )
 
 function convert(): Promise<void> {
@@ -230,7 +230,7 @@ const skeletonRows = useRememberedCount(
         name="counterpartAccountId"
         class="min-w-48 flex-1"
       >
-        <USelect
+        <AccountSelect
           v-model="counterpartId"
           :items="counterpartItems"
           class="w-full"

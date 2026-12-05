@@ -32,6 +32,11 @@ const { t } = useI18n()
           :data-testid="`current-account-${account.id}`"
         >
           <ListRow as="div" :padding="3" inset>
+            <AccountIcon
+              :name="account.name"
+              :usage="account.usage"
+              :icon="account.icon"
+            />
             <span
               class="min-w-0 flex-1 truncate text-sm font-medium text-highlighted"
             >

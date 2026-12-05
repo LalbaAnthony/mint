@@ -1,5 +1,9 @@
 import type { FormError, FormInputEvents } from '@nuxt/ui'
-import type { Account, AccountUsageGroup } from '@mint/shared/types/accounts'
+import type {
+  Account,
+  AccountUsage,
+  AccountUsageGroup,
+} from '@mint/shared/types/accounts'
 import type { Category } from '@mint/shared/types/categories'
 import type { PaymentMethod } from '@mint/shared/types/payment-methods'
 import type { Tag } from '@mint/shared/types/tags'
@@ -11,6 +15,7 @@ import type {
   MoneyVariant,
   PaymentMethodAction,
 } from './referentials'
+import type { AccountOption, AccountOptionVisual } from './forms'
 
 export interface ViewPanelProps {
   title: string
@@ -75,6 +80,20 @@ export interface ConcealedTextProps {
 
 export interface DataDotProps {
   tone: DataTone
+}
+
+export interface AccountIconProps {
+  name: string
+  usage: AccountUsage
+  icon: string | null
+}
+
+export interface AccountOptionIconProps {
+  visual: AccountOptionVisual
+}
+
+export interface AccountSelectProps<Value extends string> {
+  items: AccountOption<Value>[]
 }
 
 export interface AccountGroupCardProps {

@@ -17,7 +17,11 @@ const results = useSearchResults()
       :data-testid="`search-account-${account.id}`"
       @click="results.open({ kind: 'account', account: props.account })"
     >
-      <UIcon :name="icons.accounts" class="size-4 shrink-0 text-muted" />
+      <AccountIcon
+        :name="account.name"
+        :usage="account.usage"
+        :icon="account.icon"
+      />
       <div class="min-w-0 flex-1">
         <p class="flex items-center gap-2 text-sm text-default">
           <span class="truncate">{{ account.name }}</span>

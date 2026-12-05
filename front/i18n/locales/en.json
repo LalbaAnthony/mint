@@ -126,6 +126,15 @@
     "archivedSection": "Archived accounts ({n})",
     "viewOperations": "View operations",
     "viewOperationsOf": "View operations of {name}",
+    "icon": {
+      "choose": "Choose an icon",
+      "remove": "Remove icon",
+      "errors": {
+        "unsupported": "Unsupported format: PNG, JPEG, WebP or SVG.",
+        "too_large": "File too large: 5 MB at most.",
+        "unreadable": "Unreadable image."
+      }
+    },
     "deleteTitle": "Delete the account",
     "deleteEffect": "{name} will be deleted for good. | {name} will be deleted for good, with its payment method. | {name} will be deleted for good, with its {n} payment methods.",
     "natureWithProduct": "{nature} ({product})",

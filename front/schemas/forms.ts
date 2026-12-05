@@ -142,6 +142,7 @@ export function accountFormSchema(today: string, locale: string) {
       interestMethod: interestMethodSchema,
       capitalization: capitalizationSchema,
       anniversaryDate: optionalDateInputSchema,
+      icon: z.string().nullable(),
     })
     .superRefine((account, context) => {
       const issue = regulatedProductIssue(account)

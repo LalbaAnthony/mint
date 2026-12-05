@@ -85,6 +85,7 @@ export function toAccount(
     interestMethod: account.interestMethod,
     capitalization: account.capitalization,
     anniversaryDate: account.anniversaryDate,
+    icon: account.icon,
     sortOrder: account.sortOrder,
     archivedAt: account.archivedAt?.toISOString() ?? null,
     currentBalanceCents:
@@ -180,5 +181,6 @@ export function accountFields(account: AccountModel): CreateAccountRequest {
     interestMethod: account.interestMethod,
     capitalization: account.capitalization,
     anniversaryDate: account.anniversaryDate,
+    icon: account.icon,
   }
 }

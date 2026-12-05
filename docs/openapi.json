@@ -690,6 +690,7 @@
           "interestMethod": { "$ref": "#/components/schemas/InterestMethod" },
           "capitalization": { "$ref": "#/components/schemas/Capitalization" },
           "anniversaryDate": { "type": ["string", "null"], "format": "date" },
+          "icon": { "type": ["string", "null"] },
           "currentBalanceCents": { "type": "integer" },
           "reconciliationGapCents": { "type": ["integer", "null"] },
           "investment": { "$ref": "#/components/schemas/InvestmentSummary" },
@@ -713,6 +714,7 @@
           "interestMethod",
           "capitalization",
           "anniversaryDate",
+          "icon",
           "currentBalanceCents",
           "reconciliationGapCents",
           "investment",
@@ -823,7 +825,8 @@
           },
           "interestMethod": { "$ref": "#/components/schemas/InterestMethod" },
           "capitalization": { "$ref": "#/components/schemas/Capitalization" },
-          "anniversaryDate": { "type": ["string", "null"], "format": "date" }
+          "anniversaryDate": { "type": ["string", "null"], "format": "date" },
+          "icon": { "$ref": "#/components/schemas/AccountIcon" }
         },
         "required": [
           "name",
@@ -835,6 +838,10 @@
           "initialBalanceDate",
           "lowBalanceThresholdCents"
         ]
+      },
+      "AccountIcon": {
+        "type": ["string", "null"],
+        "description": "Data URL of a 64 x 64 WebP or PNG image, at most 16 KiB once decoded (CPT-09)"
       },
       "ReorderAccountsRequest": {
         "type": "object",
@@ -886,7 +893,8 @@
           },
           "interestMethod": { "$ref": "#/components/schemas/InterestMethod" },
           "capitalization": { "$ref": "#/components/schemas/Capitalization" },
-          "anniversaryDate": { "type": ["string", "null"], "format": "date" }
+          "anniversaryDate": { "type": ["string", "null"], "format": "date" },
+          "icon": { "$ref": "#/components/schemas/AccountIcon" }
         }
       },
       "UsageCounts": {
@@ -5003,7 +5011,7 @@
     },
     "/api/v1/accounts/{id}": {
       "patch": {
-        "summary": "Modify an active account; a new usage places it last",
+        "summary": "Modify an active account; a new usage places it last; a null icon removes it (CPT-09)",
         "tags": ["accounts"],
         "security": [{ "session": [] }],
         "parameters": [

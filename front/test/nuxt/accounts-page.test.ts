@@ -35,6 +35,7 @@ function account(overrides: Partial<Account>): Account {
     interestMethod: null,
     capitalization: null,
     anniversaryDate: null,
+    icon: null,
     sortOrder: 0,
     archivedAt: null,
     currentBalanceCents: 200_000,
@@ -370,6 +371,7 @@ describe('account form (CPT-01)', () => {
         initialBalanceCents: 200_050,
         initialBalanceDate: parisDate(new Date()),
         lowBalanceThresholdCents: 20_000,
+        icon: null,
       })
     })
     await vi.waitFor(() => {

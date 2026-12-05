@@ -9,7 +9,7 @@ import type { CapWarning } from '@mint/shared/types/interest'
 import { candidateListResponseSchema } from '@mint/shared/schemas/reconciliation'
 import type { Operation } from '@mint/shared/types/operations'
 import { operationFormSchema, transferFormSchema } from '~~/schemas/forms'
-import type { SelectItem } from '~~/types/forms'
+import type { AccountOption, SelectItem } from '~~/types/forms'
 import type { QuickAddKind } from '~~/types/navigation'
 import type { OperationFormState } from '~~/types/planning'
 
@@ -141,10 +141,10 @@ function keptAccount(id: string | null | undefined): boolean {
   )
 }
 
-const accountItems = computed<SelectItem<string>[]>(() =>
+const accountItems = computed<AccountOption[]>(() =>
   referentials.accounts
     .filter((account) => account.archivedAt === null || keptAccount(account.id))
-    .map((account) => ({ label: account.name, value: account.id })),
+    .map(accountOption),
 )
 
 const categoryItems = computed<UiSelectItem[][]>(() => {
@@ -323,7 +323,7 @@ async function submit(): Promise<void> {
               :label="t('operations.fields.sourceAccount')"
               name="sourceAccountId"
             >
-              <USelect
+              <AccountSelect
                 v-model="state.sourceAccountId"
                 :items="accountItems"
                 class="w-full"
@@ -334,7 +334,7 @@ async function submit(): Promise<void> {
               :label="t('operations.fields.targetAccount')"
               name="targetAccountId"
             >
-              <USelect
+              <AccountSelect
                 v-model="state.targetAccountId"
                 :items="accountItems"
                 class="w-full"
@@ -348,7 +348,7 @@ async function submit(): Promise<void> {
           :label="t('operations.fields.source')"
           name="source"
         >
-          <USelect
+          <AccountSelect
             v-model="state.source"
             :items="sourceItems"
             class="w-full"

@@ -12,6 +12,7 @@ import {
   profileFormSchema,
 } from '~~/schemas/forms'
 import type {
+  AccountOption,
   ChangePasswordFormState,
   ProfileFormState,
   SelectItem,
@@ -37,12 +38,13 @@ const preferences = reactive<ProfileFormState>({
   defaultAccountId: session.user?.defaultAccountId ?? noDefaultAccount,
 })
 
-const defaultAccountItems = computed<SelectItem<string>[]>(() => [
-  { label: t('profile.noDefaultAccount'), value: noDefaultAccount },
-  ...referentials.activeAccounts.map((account) => ({
-    label: account.name,
-    value: account.id,
-  })),
+const defaultAccountItems = computed<AccountOption[]>(() => [
+  symbolOption(
+    t('profile.noDefaultAccount'),
+    noDefaultAccount,
+    icons.noAccount,
+  ),
+  ...referentials.activeAccounts.map(accountOption),
 ])
 const savingPreferences = ref(false)
 
@@ -243,7 +245,7 @@ const skeletonRows = useRememberedCount(
               :hint="t('profile.defaultAccountHint')"
               name="defaultAccountId"
             >
-              <USelect
+              <AccountSelect
                 v-model="preferences.defaultAccountId"
                 :items="defaultAccountItems"
                 class="w-full"

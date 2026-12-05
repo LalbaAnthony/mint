@@ -170,6 +170,11 @@ function actionItems(account: Account): DropdownMenuItem[][] {
             data-testid="account-toggle"
             @click="emit('toggle', account.id)"
           />
+          <AccountIcon
+            :name="account.name"
+            :usage="account.usage"
+            :icon="account.icon"
+          />
           <div class="min-w-0 flex-1">
             <p
               class="truncate text-sm font-medium text-highlighted"

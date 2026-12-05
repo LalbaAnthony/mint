@@ -347,9 +347,31 @@ describe('profile (AUTH-05, AUTH-07)', () => {
 
     await vi.waitFor(() => {
       expect(select()?.items()).toEqual([
-        { label: 'Aucun', value: 'none' },
-        { label: 'Compte courant', value: ids.current },
-        { label: 'Livret A', value: ids.livret },
+        {
+          label: 'Aucun',
+          value: 'none',
+          visual: { kind: 'symbol', icon: 'lucide:ban' },
+        },
+        {
+          label: 'Compte courant',
+          value: ids.current,
+          visual: {
+            kind: 'account',
+            name: 'Compte courant',
+            usage: 'current',
+            icon: null,
+          },
+        },
+        {
+          label: 'Livret A',
+          value: ids.livret,
+          visual: {
+            kind: 'account',
+            name: 'Livret A',
+            usage: 'savings',
+            icon: null,
+          },
+        },
       ])
     }, slowUnderCoverage)
     expect(select()?.value()).toBe('none')
@@ -395,10 +417,9 @@ describe('profile (AUTH-05, AUTH-07)', () => {
     const select = () => selectByTestId(wrapper, 'preferences-default-account')
     // Loading the accounts resets the choice: choosing before would race it.
     await vi.waitFor(() => {
-      expect(select()?.items()).toContainEqual({
-        label: 'Livret A',
-        value: ids.livret,
-      })
+      expect(select()?.items()).toContainEqual(
+        expect.objectContaining({ label: 'Livret A', value: ids.livret }),
+      )
     }, slowUnderCoverage)
     expect(select()?.value()).toBe(ids.current)
 

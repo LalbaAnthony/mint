@@ -14,6 +14,7 @@ import type {
 } from '@mint/shared/types/operations'
 import type { PaymentMethod } from '@mint/shared/types/payment-methods'
 import type { Tag } from '@mint/shared/types/tags'
+import type { AccountOption } from './forms'
 import type {
   BusinessDayRule,
   Schedule,
@@ -39,10 +40,7 @@ export type PaymentSource = {
   paymentMethodId: string | null
 }
 
-export type PaymentSourceItem = {
-  label: string
-  value: PaymentSourceValue
-}
+export type PaymentSourceItem = AccountOption<PaymentSourceValue>
 
 export type CategoryOption = {
   label: string

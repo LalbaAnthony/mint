@@ -26,7 +26,11 @@ import type {
   AccountFormModalEmits,
   AccountFormModalProps,
 } from '~~/types/components'
-import type { AccountFormState, SelectItem } from '~~/types/forms'
+import type {
+  AccountFormState,
+  AccountIconFileError,
+  SelectItem,
+} from '~~/types/forms'
 
 const props = defineProps<AccountFormModalProps>()
 const open = defineModel<boolean>('open', { required: true })
@@ -55,6 +59,7 @@ function emptyState(): AccountFormState {
     interestMethod: 'fortnight',
     capitalization: 'dec31',
     anniversaryDate: '',
+    icon: null,
   }
 }
 
@@ -83,10 +88,43 @@ function stateFrom(account: Account): AccountFormState {
     interestMethod: account.interestMethod ?? 'fortnight',
     capitalization: account.capitalization ?? 'dec31',
     anniversaryDate: account.anniversaryDate ?? '',
+    icon: account.icon,
   }
 }
 
 const state = reactive<AccountFormState>(emptyState())
+const iconError = ref<AccountIconFileError | null>(null)
+const iconInput = useTemplateRef('iconInput')
+const iconButton = useTemplateRef('iconButton')
+
+async function chooseIcon(event: Event): Promise<void> {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) {
+    return
+  }
+  const file = input.files?.[0]
+  input.value = ''
+  if (file === undefined) {
+    return
+  }
+  const encoding = await encodeAccountIcon(file)
+  if (encoding.error === null) {
+    state.icon = encoding.dataUrl
+    iconError.value = null
+  } else {
+    iconError.value = encoding.error
+  }
+}
+
+async function removeIcon(): Promise<void> {
+  state.icon = null
+  iconError.value = null
+  await nextTick()
+  const element: unknown = iconButton.value?.$el
+  if (element instanceof HTMLElement) {
+    element.focus()
+  }
+}
 const referenceCaps = ref<RegulatedCap[]>([])
 
 async function loadReferenceCaps(): Promise<void> {
@@ -105,6 +143,7 @@ watch(
   (isOpen) => {
     if (isOpen) {
       today.value = parisDate(new Date())
+      iconError.value = null
       Object.assign(
         state,
         props.account === null ? emptyState() : stateFrom(props.account),
@@ -207,6 +246,7 @@ async function submit(): Promise<void> {
     initialBalanceCents: parsed.data.initialBalance,
     initialBalanceDate: parsed.data.initialBalanceDate,
     lowBalanceThresholdCents: parsed.data.lowBalanceThreshold,
+    icon: parsed.data.icon,
     ...(isSavingsNature(parsed.data.nature)
       ? {
           depositCapCents: parsed.data.depositCap,
@@ -258,13 +298,66 @@ async function submit(): Promise<void> {
         data-testid="account-form"
         @submit="submit"
       >
-        <AppFormField :label="t('accounts.fields.name')" name="name">
-          <UInput
-            v-model="state.name"
-            class="w-full"
-            data-testid="account-name-input"
+        <div class="flex flex-col gap-2">
+          <AppFormField :label="t('accounts.fields.name')" name="name">
+            <div class="flex items-center gap-2">
+              <UTooltip :text="t('accounts.icon.choose')">
+                <UButton
+                  ref="iconButton"
+                  :aria-label="t('accounts.icon.choose')"
+                  :class="touchIconButtonClass"
+                  color="neutral"
+                  variant="outline"
+                  square
+                  data-testid="account-icon-choose"
+                  @click="iconInput?.click()"
+                >
+                  <AccountIcon
+                    :name="state.name"
+                    :usage="state.usage"
+                    :icon="state.icon"
+                  />
+                </UButton>
+              </UTooltip>
+              <UTooltip
+                v-if="state.icon !== null"
+                :text="t('accounts.icon.remove')"
+              >
+                <UButton
+                  :icon="icons.removeAccountIcon"
+                  :aria-label="t('accounts.icon.remove')"
+                  :class="touchIconButtonClass"
+                  color="neutral"
+                  variant="ghost"
+                  square
+                  data-testid="account-icon-remove"
+                  @click="removeIcon"
+                />
+              </UTooltip>
+              <UInput
+                v-model="state.name"
+                class="w-full"
+                data-testid="account-name-input"
+              />
+            </div>
+          </AppFormField>
+          <p
+            v-if="iconError !== null"
+            class="flex items-center gap-1 text-sm text-error"
+            data-testid="account-icon-error"
+          >
+            <UIcon :name="icons.error" class="size-4 shrink-0" />
+            {{ t(`accounts.icon.errors.${iconError}`) }}
+          </p>
+          <input
+            ref="iconInput"
+            type="file"
+            :accept="accountIconInputTypes.join(',')"
+            class="hidden"
+            data-testid="account-icon-input"
+            @change="chooseIcon"
           />
-        </AppFormField>
+        </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AppFormField :label="t('accounts.fields.nature')" name="nature">
             <USelect
