@@ -104,11 +104,22 @@ async function fillInput(selector: string, value: string): Promise<void> {
   input.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
+const mounted: { unmount: () => void }[] = []
+
+async function mountAccountsPage() {
+  const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+  mounted.push(wrapper)
+  return wrapper
+}
+
 beforeEach(() => {
   resetCsrfToken()
 })
 
 afterEach(() => {
+  for (const wrapper of mounted.splice(0)) {
+    wrapper.unmount()
+  }
   fetchMock.mockReset()
   useAmountMaskStore().forget()
   document.body.innerHTML = ''
@@ -121,7 +132,7 @@ describe('US-04 where my money is (CPT-08)', () => {
       'GET /payment-methods': () => [card],
     })
 
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
 
     await vi.waitFor(() => {
       expect(wrapper.find('[data-testid="accounts-total"]').exists()).toBe(true)
@@ -156,7 +167,7 @@ describe('US-04 where my money is (CPT-08)', () => {
     })
     useAmountMaskStore().toggle()
 
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
 
     await vi.waitFor(() => {
       expect(wrapper.find('[data-testid="accounts-total"]').exists()).toBe(true)
@@ -196,7 +207,7 @@ describe('US-04 where my money is (CPT-08)', () => {
       'GET /payment-methods': () => [],
     })
 
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
 
     await vi.waitFor(() => {
       expect(
@@ -215,7 +226,7 @@ describe('US-04 where my money is (CPT-08)', () => {
       'GET /payment-methods': () => [],
     })
 
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain('Aucun compte')
@@ -238,7 +249,7 @@ describe('US-04 where my money is (CPT-08)', () => {
       'GET /payment-methods': () => [],
     })
 
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
 
     await vi.waitFor(() => {
       expect(wrapper.find('[data-testid="archived-accounts"]').exists()).toBe(
@@ -266,7 +277,7 @@ describe('payment methods under their account (PAY-01, PAY-05)', () => {
       'GET /accounts/overview': () => usOverview,
       'GET /payment-methods': () => [card, expiredCard],
     })
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
     await vi.waitFor(() => {
       expect(
         wrapper.find(`[data-testid="account-${current.id}"]`).exists(),
@@ -293,7 +304,7 @@ describe('payment methods under their account (PAY-01, PAY-05)', () => {
       'GET /payment-methods': () => [],
       'POST /payment-methods': () => ({ ...card, label: 'Virement CA' }),
     })
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
     await vi.waitFor(() => {
       expect(wrapper.find('[data-testid="account-toggle"]').exists()).toBe(true)
     })
@@ -331,7 +342,7 @@ describe('account form (CPT-01)', () => {
         defaultAccountId: current.id,
       }),
     })
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain('Aucun compte')
     })
@@ -377,7 +388,7 @@ describe('account form (CPT-01)', () => {
       }),
       'GET /auth/session': () => testProfile,
     })
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
     await vi.waitFor(() => {
       expect(wrapper.findComponent(AccountGroupCard).exists()).toBe(true)
     })
@@ -403,7 +414,7 @@ describe('account form (CPT-01)', () => {
       }),
       'GET /payment-methods': () => [],
     })
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain('Aucun compte')
     })
@@ -451,7 +462,7 @@ describe('reorder mode (CPT-01)', () => {
       'GET /payment-methods': () => [],
       'POST /accounts/reorder': () => undefined,
     })
-    const wrapper = await mountInApp(AccountsPage, { route: '/accounts' })
+    const wrapper = await mountAccountsPage()
     await vi.waitFor(() => {
       expect(
         wrapper.find(`[data-testid="account-${current.id}"]`).exists(),
