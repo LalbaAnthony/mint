@@ -32,9 +32,7 @@ function applyDeepLink(): boolean {
   if (link === null) {
     return false
   }
-  if (link.accountId !== null) {
-    view.calendarAccountId = link.accountId
-  }
+  view.calendarAccountId = link.accountId
   month.value = monthStart(link.day)
   selectedDate.value = link.day
   return true

@@ -72,6 +72,21 @@ export interface BalanceCurveChartProps {
   curve: BalanceCurveResponse
 }
 
+export type PlotPixel = {
+  x: number
+  y: number
+}
+
+export type CurveTap = {
+  date: string
+  x: number
+}
+
+export type CurveTapOutcome = {
+  open: string | null
+  armed: CurveTap | null
+}
+
 export type CalendarWeekday = {
   short: string
   long: string

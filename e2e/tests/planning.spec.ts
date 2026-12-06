@@ -68,6 +68,27 @@ async function recordExpense(
   await expect(form).toBeHidden()
 }
 
+function isoDateOfTooltip(text: string, today: string): string {
+  const shown = text.split('\n')[0]?.trim()
+  const format = new Intl.DateTimeFormat('fr', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  })
+  const dayMs = 86_400_000
+  const start = Date.parse(`${today}T00:00:00Z`) - 40 * dayMs
+  for (let offset = 0; offset < 450; offset += 1) {
+    const date = new Date(start + offset * dayMs)
+    if (format.format(date) === shown) {
+      return date.toISOString().slice(0, 10)
+    }
+  }
+  throw new Error(`No date matches the tooltip "${text}"`)
+}
+
+const curvePointerCursor = `[...document.querySelectorAll(
+  '[data-testid="balance-curve-chart"], [data-testid="balance-curve-chart"] *',
+)].some((node) => node.style?.cursor === 'pointer')`
+
 test.beforeEach(async ({ page }) => {
   await login(page, administratorEmail, administratorPassword)
   await expect(page).toHaveURL('/')
@@ -182,7 +203,7 @@ test('ENV-01, ENV-06, ENV-08: create an envelope and see its consumption and the
   guard.assertClean()
 })
 
-test('CAL-01 to CAL-03, DSH-01: read the day in the calendar and the balance curve', async ({
+test('CAL-01 to CAL-03, DSH-01, ADR 0042: read the day in the calendar and the balance curve, then open a curve day in the calendar', async ({
   page,
 }) => {
   const guard = guardPage(page)
@@ -210,6 +231,42 @@ test('CAL-01 to CAL-03, DSH-01: read the day in the calendar and the balance cur
   await page.getByTestId('balance-curve-show-data').click()
   await expect(page.getByTestId('balance-curve-table')).toContainText(
     euros(195_000),
+  )
+
+  const chart = page.getByTestId('balance-curve-chart')
+  await chart.scrollIntoViewIfNeeded()
+  const box = await bounds(chart)
+  const inPlot = { x: box.width / 2, y: box.height / 3 }
+  await chart.hover({ position: inPlot })
+  const tooltip = chart
+    .locator('div')
+    .filter({ hasText: /(Prévu|Réel) :/ })
+    .last()
+  await expect(tooltip).toBeVisible()
+  const hovered = isoDateOfTooltip(await tooltip.innerText(), today)
+  await expect.poll(() => page.evaluate(curvePointerCursor)).toBe(true)
+  await chart.click({ position: inPlot })
+  await expect(page).toHaveURL('/calendar')
+  await expect(page.getByTestId(`calendar-select-${hovered}`)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByTestId('forecast-account')).toContainText(account)
+
+  await page.goto('/')
+  await choose(page, 'forecast-account', 'Tous les comptes')
+  await page.getByTestId('balance-curve-show-data').click()
+  const lastDay = page.getByTestId('balance-curve-day-link').last()
+  const href = (await lastDay.getAttribute('href')) ?? ''
+  const linkedDay = new URLSearchParams(href.split('?')[1]).get('day')
+  expect(linkedDay).not.toBeNull()
+  await lastDay.click()
+  await expect(page).toHaveURL('/calendar')
+  await expect(
+    page.getByTestId(`calendar-select-${linkedDay ?? ''}`),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('forecast-account')).toContainText(
+    'Tous les comptes',
   )
   guard.assertClean()
 })

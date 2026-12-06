@@ -1,4 +1,4 @@
-import type { VNodeChild } from 'vue'
+import type { Component, VNodeChild } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 export type FakeRequest = {
@@ -26,5 +26,5 @@ export type AppMountOptions = {
   slots?: Record<string, () => VNodeChild>
   route?: RouteLocationRaw
   attachTo?: HTMLElement | string
-  global?: { stubs?: Record<string, boolean> }
+  global?: { stubs?: Record<string, boolean | Component> }
 }

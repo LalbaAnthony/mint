@@ -12,11 +12,21 @@ import {
   VisualMapPiecewiseComponent,
 } from 'echarts/components'
 import { use } from 'echarts/core'
+import type { ElementEvent } from 'echarts/core'
 import { SVGRenderer } from 'echarts/renderers'
 import VChart from 'vue-echarts'
-import { balanceCurveOption } from '~/charts/balance-curve'
+import {
+  balanceCurveOption,
+  curveDateAt,
+  isPlotDrag,
+  resolveCurveTap,
+} from '~/charts/balance-curve'
 import type { BalanceCurvePoint } from '@mint/shared/types/forecast'
-import type { BalanceCurveChartProps } from '~~/types/forecast'
+import type {
+  BalanceCurveChartProps,
+  CurveTap,
+  PlotPixel,
+} from '~~/types/forecast'
 
 use([
   SVGRenderer,
@@ -85,17 +95,91 @@ const columns = computed<TableColumn<BalanceCurvePoint>[]>(() => [
 ])
 
 const initOptions = computed(() => chartInitOptions(locale.value))
+
+const chart = useTemplateRef<InstanceType<typeof VChart>>('chart')
+const armedTap = ref<CurveTap | null>(null)
+let pressedAt: PlotPixel | null = null
+
+watch(
+  () => props.curve,
+  () => {
+    armedTap.value = null
+  },
+)
+
+function dayLink(date: string) {
+  return calendarDayLink(props.curve.accountId, date)
+}
+
+function tapAt(event: ElementEvent): CurveTap | null {
+  const instance = chart.value
+  const pixel = [event.offsetX, event.offsetY]
+  if (!instance || !instance.containPixel({ gridIndex: 0 }, pixel)) {
+    return null
+  }
+  const [ordinal] = instance.convertFromPixel({ gridIndex: 0 }, pixel)
+  const date =
+    ordinal === undefined ? null : curveDateAt(props.curve.points, ordinal)
+  return date === null ? null : { date, x: event.offsetX }
+}
+
+function isTouch(event: Event): boolean {
+  if (typeof TouchEvent !== 'undefined' && event instanceof TouchEvent) {
+    return true
+  }
+  return (
+    typeof PointerEvent !== 'undefined' &&
+    event instanceof PointerEvent &&
+    event.pointerType === 'touch'
+  )
+}
+
+function onPlotHover(event: ElementEvent): void {
+  chart.value
+    ?.getZr()
+    .setCursorStyle(tapAt(event) === null ? 'default' : 'pointer')
+}
+
+function onPlotPress(event: ElementEvent): void {
+  pressedAt = { x: event.offsetX, y: event.offsetY }
+}
+
+async function onPlotClick(event: ElementEvent): Promise<void> {
+  const release = { x: event.offsetX, y: event.offsetY }
+  const dragged = isPlotDrag(pressedAt, release)
+  pressedAt = null
+  if (dragged) {
+    return
+  }
+  const tap = tapAt(event)
+  if (!isTouch(event.event)) {
+    armedTap.value = null
+    if (tap !== null) {
+      await navigateTo(dayLink(tap.date))
+    }
+    return
+  }
+  const outcome = resolveCurveTap(armedTap.value, tap)
+  armedTap.value = outcome.armed
+  if (outcome.open !== null) {
+    await navigateTo(dayLink(outcome.open))
+  }
+}
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
     <VChart
+      ref="chart"
       :option="option"
       :init-options="initOptions"
       autoresize
       :style="{ height: chartHeight }"
       class="w-full"
       data-testid="balance-curve-chart"
+      @zr:mousemove="onPlotHover"
+      @zr:mousedown="onPlotPress"
+      @zr:click="onPlotClick"
     />
     <div class="flex justify-end">
       <UButton
@@ -115,7 +199,13 @@ const initOptions = computed(() => chartInitOptions(locale.value))
     >
       <UTable :data="rows" :columns="columns">
         <template #date-cell="{ row }">
-          <span class="tabular-nums">{{ formatDate(row.original.date) }}</span>
+          <NuxtLink
+            :to="dayLink(row.original.date)"
+            class="text-primary underline tabular-nums"
+            data-testid="balance-curve-day-link"
+          >
+            {{ formatDate(row.original.date) }}
+          </NuxtLink>
         </template>
         <template #balanceCents-cell="{ row }">
           <MoneyAmount

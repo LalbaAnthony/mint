@@ -1,5 +1,19 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import { LineChart } from 'echarts/charts'
+import {
+  AriaComponent,
+  GridComponent,
+  LegendComponent,
+  MarkLineComponent,
+  MarkPointComponent,
+  TooltipComponent,
+  VisualMapPiecewiseComponent,
+} from 'echarts/components'
+import { init, use } from 'echarts/core'
+import { SVGRenderer } from 'echarts/renderers'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
 import type { AccountOverview } from '@mint/shared/types/accounts'
 import type {
   BreakdownResponse,
@@ -9,7 +23,15 @@ import type {
   BalanceCurvePoint,
   BalanceCurveResponse,
 } from '@mint/shared/types/forecast'
-import { balanceCurveOption, balanceCurveSeries } from '~/charts/balance-curve'
+import {
+  balanceCurveOption,
+  balanceCurveSeries,
+  curveDateAt,
+  curveTapTolerancePx,
+  isPlotDrag,
+  plotClickSlopPx,
+  resolveCurveTap,
+} from '~/charts/balance-curve'
 import {
   categorySlices,
   donutOption,
@@ -18,6 +40,7 @@ import {
 } from '~/charts/breakdown'
 import { monthlyOption } from '~/charts/monthly'
 import { toSrgbHex } from '~/charts/theme'
+import BalanceCurveChart from '~/components/BalanceCurveChart.vue'
 import DashboardPage from '~/pages/index.vue'
 import type { ChartTheme } from '~~/types/forecast'
 import { apiFailure, installFakeApi } from '../fake-api'
@@ -182,7 +205,7 @@ describe('balance curve option (DSH-01, CHG-73, CHG-24, CHG-77)', () => {
     expect(optionOf(curve()).visualMap).toMatchObject({
       pieces: [
         { lt: 0, color: theme.negative },
-        { gte: 0, color: theme.balance },
+        { gte: 0, lte: Number.MAX_SAFE_INTEGER, color: theme.balance },
       ],
     })
     const withThreshold = curve({
@@ -200,6 +223,36 @@ describe('balance curve option (DSH-01, CHG-73, CHG-24, CHG-77)', () => {
     expect(JSON.stringify(forecast)).toContain('"yAxis":50000')
     const [, aggregateForecast] = seriesOf(curve())
     expect(JSON.stringify(aggregateForecast)).not.toContain('"yAxis"')
+  })
+
+  it('renders the line with ECharts with and without a threshold', () => {
+    use([
+      SVGRenderer,
+      LineChart,
+      GridComponent,
+      TooltipComponent,
+      LegendComponent,
+      MarkLineComponent,
+      MarkPointComponent,
+      VisualMapPiecewiseComponent,
+      AriaComponent,
+    ])
+    const responses = [
+      curve(),
+      curve({ accountId: ids.current, thresholdCents: 0 }),
+      curve({ accountId: ids.current, thresholdCents: 50_000 }),
+    ]
+    for (const response of responses) {
+      const chart = init(null, null, {
+        renderer: 'svg',
+        ssr: true,
+        width: 600,
+        height: 320,
+      })
+      expect(() => chart.setOption(optionOf(response))).not.toThrow()
+      expect(chart.renderToSVGString()).toContain('<path')
+      chart.dispose()
+    }
   })
 
   it('annotates the minimum of the horizon and marks today', () => {
@@ -331,6 +384,223 @@ describe('dashboard view (DSH-01)', () => {
     })
     expect(wrapper.find('[data-testid="balance-curve-chart"]').exists()).toBe(
       false,
+    )
+  })
+})
+
+const setCursorStyle = vi.fn()
+
+const ChartStub = defineComponent({
+  name: 'Echarts',
+  emits: ['zr:click', 'zr:mousedown', 'zr:mousemove'],
+  setup(_, { expose }) {
+    expose({
+      containPixel: (_finder: unknown, [, y]: number[]) =>
+        y !== undefined && y < 100,
+      convertFromPixel: (_finder: unknown, [x, y]: number[]) => [
+        (x ?? 0) / 10,
+        y ?? 0,
+      ],
+      getZr: () => ({ setCursorStyle }),
+    })
+    return () => h('div')
+  },
+})
+
+async function mountCurveChart(response: BalanceCurveResponse) {
+  const wrapper = await mountInApp(BalanceCurveChart, {
+    route: '/',
+    props: { curve: response },
+    global: { stubs: { Echarts: ChartStub } },
+  })
+  mounted.push(wrapper)
+  return wrapper
+}
+
+async function emitOnPlot(
+  wrapper: Awaited<ReturnType<typeof mountCurveChart>>,
+  name: 'zr:click' | 'zr:mousedown' | 'zr:mousemove',
+  offsetX: number,
+  event: Event = new MouseEvent('click'),
+  offsetY = 50,
+): Promise<void> {
+  wrapper.findComponent(ChartStub).vm.$emit(name, { offsetX, offsetY, event })
+  await flushPromises()
+}
+
+function currentPath(): string {
+  return useRouter().currentRoute.value.fullPath
+}
+
+describe('balance curve to the calendar day (DSH-01, CHG-73, ADR 0042)', () => {
+  afterEach(() => {
+    setCursorStyle.mockReset()
+  })
+
+  it('finds the nearest date with a balance under the pointer', () => {
+    const { points } = curve()
+    expect(curveDateAt(points, 1.4)).toBe('2026-11-10')
+    expect(curveDateAt(points, 2.6)).toBe('2026-11-12')
+    expect(curveDateAt(points, 9)).toBe('2026-11-13')
+    expect(curveDateAt(points, -3)).toBeNull()
+    expect(curveDateAt(points, Number.NaN)).toBeNull()
+    expect(curveDateAt([], 0)).toBeNull()
+  })
+
+  it('opens on touch the date of the first tap at a second tap within the tolerance only', () => {
+    const first = { date: '2026-11-12', x: 100 }
+    expect(resolveCurveTap(null, first)).toEqual({ open: null, armed: first })
+    expect(
+      resolveCurveTap(first, {
+        date: '2026-11-13',
+        x: 100 - curveTapTolerancePx,
+      }),
+    ).toEqual({ open: '2026-11-12', armed: null })
+    const far = { date: '2026-11-13', x: 100 + curveTapTolerancePx + 1 }
+    expect(resolveCurveTap(first, far)).toEqual({ open: null, armed: far })
+    expect(resolveCurveTap(first, null)).toEqual({ open: null, armed: null })
+  })
+
+  it('tells a drag or a scroll flick from a click by the movement since the press', () => {
+    const press = { x: 100, y: 50 }
+    expect(isPlotDrag(null, press)).toBe(false)
+    expect(isPlotDrag(press, { x: 100 + plotClickSlopPx, y: 50 })).toBe(false)
+    expect(isPlotDrag(press, { x: 100, y: 50 + plotClickSlopPx + 1 })).toBe(
+      true,
+    )
+  })
+
+  it('ignores a flick that ends on the plot', async () => {
+    const wrapper = await mountCurveChart(curve())
+
+    await emitOnPlot(
+      wrapper,
+      'zr:mousedown',
+      26,
+      new TouchEvent('touchstart'),
+      10,
+    )
+    await emitOnPlot(wrapper, 'zr:click', 26, new TouchEvent('touchend'), 60)
+    await emitOnPlot(wrapper, 'zr:click', 30, new TouchEvent('touchend'))
+    expect(currentPath()).toBe('/')
+
+    await emitOnPlot(wrapper, 'zr:mousedown', 26, new MouseEvent('mousedown'))
+    await emitOnPlot(wrapper, 'zr:click', 50, new MouseEvent('click'))
+    expect(currentPath()).toBe('/')
+  })
+
+  it('opens the clicked day of the aggregated view with the mouse', async () => {
+    const wrapper = await mountCurveChart(curve())
+
+    await emitOnPlot(wrapper, 'zr:click', 10, new MouseEvent('click'), 150)
+    await emitOnPlot(wrapper, 'zr:click', 0)
+    expect(currentPath()).toBe('/')
+
+    await emitOnPlot(wrapper, 'zr:click', 26)
+    await vi.waitFor(() => {
+      expect(currentPath()).toBe('/calendar?day=2026-11-12')
+    })
+  })
+
+  it('opens on touch the day of the first tap of the account at the second tap', async () => {
+    const wrapper = await mountCurveChart(curve({ accountId: ids.current }))
+
+    await emitOnPlot(wrapper, 'zr:click', 10, new TouchEvent('touchend'))
+    await emitOnPlot(wrapper, 'zr:click', 40, new TouchEvent('touchend'))
+    expect(currentPath()).toBe('/')
+
+    await emitOnPlot(wrapper, 'zr:click', 10, new TouchEvent('touchend'), 150)
+    await emitOnPlot(wrapper, 'zr:click', 45, new TouchEvent('touchend'))
+    expect(currentPath()).toBe('/')
+
+    await emitOnPlot(wrapper, 'zr:click', 10, new TouchEvent('touchend'), 150)
+    await emitOnPlot(wrapper, 'zr:click', 30, new TouchEvent('touchend'))
+    await emitOnPlot(wrapper, 'zr:click', 42, new TouchEvent('touchend'))
+    await vi.waitFor(() => {
+      expect(currentPath()).toBe(
+        `/calendar?account=${ids.current}&day=2026-11-12`,
+      )
+    })
+  })
+
+  it('shows the pointer cursor over the dates with a balance only', async () => {
+    const wrapper = await mountCurveChart(curve())
+
+    await emitOnPlot(wrapper, 'zr:mousemove', 20)
+    expect(setCursorStyle).toHaveBeenLastCalledWith('pointer')
+    await emitOnPlot(wrapper, 'zr:mousemove', 0)
+    expect(setCursorStyle).toHaveBeenLastCalledWith('default')
+    await emitOnPlot(wrapper, 'zr:mousemove', 20, new MouseEvent('click'), 150)
+    expect(setCursorStyle).toHaveBeenLastCalledWith('default')
+  })
+
+  it('links the dates of the indicators and of the data table to the calendar day', async () => {
+    const wrapper = await mountCurveChart(curve())
+
+    await wrapper
+      .get('[data-testid="balance-curve-show-data"]')
+      .trigger('click')
+    const links = wrapper.findAll('[data-testid="balance-curve-day-link"]')
+    expect(links.map((link) => link.attributes('href'))).toEqual([
+      '/calendar?day=2026-11-10',
+      '/calendar?day=2026-11-11',
+      '/calendar?day=2026-11-12',
+      '/calendar?day=2026-11-13',
+    ])
+    expect(links[0]?.classes()).toEqual(
+      expect.arrayContaining(['text-primary', 'underline', 'tabular-nums']),
+    )
+  })
+
+  it('links the indicator dates to the calendar day of the curve account', async () => {
+    setDefaultAccount(ids.current)
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [`GET /forecast/curve?accountId=${ids.current}&horizonMonths=3`]: () =>
+        curve({
+          accountId: ids.current,
+          thresholdCents: 95_000,
+          indicators: {
+            minBalanceCents: -5_000,
+            minBalanceDate: '2026-11-12',
+            firstBelowThresholdDate: '2026-11-11',
+            firstNegativeDate: '2026-11-12',
+          },
+        }),
+      ...dashboardHandlers(),
+    })
+
+    const wrapper = await mountInApp(DashboardPage, {
+      route: '/',
+      global: { stubs: { Echarts: true } },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(
+      () => {
+        expect(
+          wrapper.find('[data-testid="dashboard-minimum-link"]').exists(),
+        ).toBe(true)
+      },
+      { timeout: 10_000 },
+    )
+    const minimum = wrapper.get('[data-testid="dashboard-minimum-link"]')
+    expect(minimum.attributes('href')).toBe(
+      `/calendar?account=${ids.current}&day=2026-11-12`,
+    )
+    expect(minimum.classes()).toEqual(
+      expect.arrayContaining(['text-primary', 'underline']),
+    )
+    expect(
+      wrapper
+        .get('[data-testid="dashboard-below-threshold-link"]')
+        .attributes('href'),
+    ).toBe(`/calendar?account=${ids.current}&day=2026-11-11`)
+    expect(
+      wrapper.get('[data-testid="dashboard-negative-link"]').attributes('href'),
+    ).toBe(`/calendar?account=${ids.current}&day=2026-11-12`)
+    expect(wrapper.get('[data-testid="dashboard-minimum"]').text()).toContain(
+      'Solde minimal prévu le',
     )
   })
 })

@@ -505,6 +505,34 @@ describe('calendar view (CAL-01 to CAL-06)', () => {
     )
   })
 
+  it('opens a linked day without account on the aggregated view (ADR 0042)', async () => {
+    setDefaultAccount(ids.current)
+    const api = installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      'GET /calendar/2026-12-01?horizonMonths=3': () => december(),
+    })
+
+    const wrapper = await mountInApp(CalendarPage, {
+      route: '/calendar?day=2026-12-03',
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper
+          .get('[data-testid="calendar-select-2026-12-03"]')
+          .attributes('aria-pressed'),
+      ).toBe('true')
+    })
+    expect(useForecastViewStore().calendarAccountId).toBeNull()
+    expect(api.requests.map((request) => request.path)).not.toContain(
+      `/calendar/2026-12-01?accountId=${ids.current}&horizonMonths=3`,
+    )
+    await vi.waitFor(() => {
+      expect(useRouter().currentRoute.value.query).toEqual({})
+    })
+  })
+
   it('changes the month with a horizontal swipe on the month card (CAL-01)', async () => {
     setViewportWidth(375)
     installFakeApi(fetchMock, {

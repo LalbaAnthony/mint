@@ -176,6 +176,10 @@ function shiftMonth(offset: number): void {
 }
 
 const indicators = computed(() => curve.value?.indicators ?? null)
+
+function dayLink(date: string) {
+  return calendarDayLink(curve.value?.accountId ?? null, date)
+}
 </script>
 
 <template>
@@ -262,11 +266,17 @@ const indicators = computed(() => curve.value?.indicators ?? null)
                 class="flex flex-wrap items-center gap-1"
                 data-testid="dashboard-minimum"
               >
-                {{
-                  t('forecast.minimumOn', {
-                    date: formatDate(indicators.minBalanceDate),
-                  })
-                }}
+                <i18n-t keypath="forecast.minimumOn" tag="span" scope="global">
+                  <template #date>
+                    <NuxtLink
+                      :to="dayLink(indicators.minBalanceDate)"
+                      class="text-primary underline"
+                      data-testid="dashboard-minimum-link"
+                    >
+                      {{ formatDate(indicators.minBalanceDate) }}
+                    </NuxtLink>
+                  </template>
+                </i18n-t>
                 <MoneyAmount
                   :cents="indicators.minBalanceCents"
                   :threshold="curve.thresholdCents"
@@ -279,11 +289,21 @@ const indicators = computed(() => curve.value?.indicators ?? null)
                 data-testid="dashboard-below-threshold"
               >
                 <UIcon :name="icons.belowThreshold" class="size-4 shrink-0" />
-                {{
-                  t('forecast.belowThresholdFrom', {
-                    date: formatDate(indicators.firstBelowThresholdDate),
-                  })
-                }}
+                <i18n-t
+                  keypath="forecast.belowThresholdFrom"
+                  tag="span"
+                  scope="global"
+                >
+                  <template #date>
+                    <NuxtLink
+                      :to="dayLink(indicators.firstBelowThresholdDate)"
+                      class="text-primary underline"
+                      data-testid="dashboard-below-threshold-link"
+                    >
+                      {{ formatDate(indicators.firstBelowThresholdDate) }}
+                    </NuxtLink>
+                  </template>
+                </i18n-t>
               </li>
               <li
                 v-if="indicators.firstNegativeDate !== null"
@@ -291,11 +311,21 @@ const indicators = computed(() => curve.value?.indicators ?? null)
                 data-testid="dashboard-negative"
               >
                 <UIcon :name="icons.negative" class="size-4 shrink-0" />
-                {{
-                  t('forecast.negativeFrom', {
-                    date: formatDate(indicators.firstNegativeDate),
-                  })
-                }}
+                <i18n-t
+                  keypath="forecast.negativeFrom"
+                  tag="span"
+                  scope="global"
+                >
+                  <template #date>
+                    <NuxtLink
+                      :to="dayLink(indicators.firstNegativeDate)"
+                      class="text-primary underline"
+                      data-testid="dashboard-negative-link"
+                    >
+                      {{ formatDate(indicators.firstNegativeDate) }}
+                    </NuxtLink>
+                  </template>
+                </i18n-t>
               </li>
             </ul>
             <CurveChart :curve="curve" />

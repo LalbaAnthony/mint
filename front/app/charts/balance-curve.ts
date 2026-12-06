@@ -4,9 +4,51 @@ import type {
   BalanceCurveChartOption,
   BalanceCurveOptionInput,
   ChartTheme,
+  CurveTap,
+  CurveTapOutcome,
+  PlotPixel,
 } from '~~/types/forecast'
 
 const emptyValue = '-'
+
+export const curveTapTolerancePx = 22
+
+export const plotClickSlopPx = 10
+
+export function isPlotDrag(
+  press: PlotPixel | null,
+  release: PlotPixel,
+): boolean {
+  return (
+    press !== null &&
+    Math.hypot(release.x - press.x, release.y - press.y) > plotClickSlopPx
+  )
+}
+
+export function curveDateAt(
+  points: readonly BalanceCurvePoint[],
+  ordinal: number,
+): string | null {
+  if (!Number.isFinite(ordinal) || points.length === 0) {
+    return null
+  }
+  const index = Math.min(Math.max(Math.round(ordinal), 0), points.length - 1)
+  const point = points[index]
+  return point === undefined || point.balanceCents === null ? null : point.date
+}
+
+export function resolveCurveTap(
+  armed: CurveTap | null,
+  tap: CurveTap | null,
+): CurveTapOutcome {
+  if (tap === null) {
+    return { open: null, armed: null }
+  }
+  if (armed !== null && Math.abs(tap.x - armed.x) <= curveTapTolerancePx) {
+    return { open: armed.date, armed: null }
+  }
+  return { open: null, armed: tap }
+}
 
 function forecastDecal() {
   return {
@@ -23,11 +65,13 @@ function valueOf(point: BalanceCurvePoint | undefined): number | '-' {
     : point.balanceCents
 }
 
+const gradientStopCeilingCents = Number.MAX_SAFE_INTEGER
+
 function pieces(theme: ChartTheme, thresholdCents: number | null) {
   if (thresholdCents === null || thresholdCents <= 0) {
     return [
       { lt: 0, color: theme.negative },
-      { gte: 0, color: theme.balance },
+      { gte: 0, lte: gradientStopCeilingCents, color: theme.balance },
     ]
   }
   return [

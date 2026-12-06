@@ -16,6 +16,16 @@ export function linkedOperationAccountIds(query: LocationQuery): string[] {
   return parsed.success ? [parsed.data.id] : []
 }
 
+export function calendarDayLink(
+  accountId: string | null,
+  day: string,
+): RouteLocationRaw {
+  return {
+    path: '/calendar',
+    query: accountId === null ? { day } : { account: accountId, day },
+  }
+}
+
 export function calendarDeepLink(
   query: LocationQuery,
 ): CalendarDeepLink | null {
