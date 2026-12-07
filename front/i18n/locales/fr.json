@@ -1017,7 +1017,8 @@
     "realExpense": "Dépenses réelles",
     "plannedExpense": "Dépenses prévues",
     "net": "Solde du mois",
-    "month": "Mois"
+    "month": "Mois",
+    "madeBy": "Réalisé par {author}"
   },
   "forecast": {
     "curveTitle": "Solde prévisionnel",

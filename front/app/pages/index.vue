@@ -409,6 +409,24 @@ function dayLink(date: string) {
           <MonthlyReportChart v-if="monthly !== null" :report="monthly" />
         </LoadZone>
       </UCard>
+      <i18n-t
+        keypath="dashboard.madeBy"
+        tag="p"
+        scope="global"
+        class="text-center text-xs font-medium text-muted"
+        data-testid="dashboard-made-by"
+      >
+        <template #author>
+          <a
+            href="https://anthonylalba.com/en"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-primary underline"
+            data-testid="dashboard-made-by-link"
+            >Anthony Lalba</a
+          >
+        </template>
+      </i18n-t>
     </div>
   </ViewPanel>
 </template>

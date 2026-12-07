@@ -386,6 +386,30 @@ describe('dashboard view (DSH-01)', () => {
       false,
     )
   })
+
+  it('ends with the author credit linking to their site in a new tab', async () => {
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      'GET /forecast/curve?horizonMonths=3': () => curve(),
+      ...dashboardHandlers(),
+    })
+
+    const wrapper = await mountInApp(DashboardPage, {
+      route: '/',
+      global: { stubs: { Echarts: true } },
+    })
+    mounted.push(wrapper)
+
+    const credit = wrapper.get('[data-testid="dashboard-made-by"]')
+    expect(credit.text()).toBe('Réalisé par Anthony Lalba')
+    const link = credit.get('[data-testid="dashboard-made-by-link"]')
+    expect(link.attributes('href')).toBe('https://anthonylalba.com/en')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toBe('noopener noreferrer')
+    expect(
+      credit.element.previousElementSibling?.getAttribute('data-testid'),
+    ).toBe('dashboard-monthly')
+  })
 })
 
 const setCursorStyle = vi.fn()

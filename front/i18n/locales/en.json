@@ -1017,7 +1017,8 @@
     "realExpense": "Actual expenses",
     "plannedExpense": "Planned expenses",
     "net": "Monthly balance",
-    "month": "Month"
+    "month": "Month",
+    "madeBy": "Made by {author}"
   },
   "forecast": {
     "curveTitle": "Forecast balance",
