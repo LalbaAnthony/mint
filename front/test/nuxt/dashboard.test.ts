@@ -403,7 +403,7 @@ describe('dashboard view (DSH-01)', () => {
     const credit = wrapper.get('[data-testid="dashboard-made-by"]')
     expect(credit.text()).toBe('Réalisé par Anthony Lalba')
     const link = credit.get('[data-testid="dashboard-made-by-link"]')
-    expect(link.attributes('href')).toBe('https://anthonylalba.com/en')
+    expect(link.attributes('href')).toBe('https://anthonylalba.com/')
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener noreferrer')
     expect(

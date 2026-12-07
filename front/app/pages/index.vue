@@ -418,7 +418,7 @@ function dayLink(date: string) {
       >
         <template #author>
           <a
-            href="https://anthonylalba.com/en"
+            href="https://anthonylalba.com/"
             target="_blank"
             rel="noopener noreferrer"
             class="text-primary underline"
