@@ -26,6 +26,7 @@ export type SeedAccount = {
   regulatedProduct: RegulatedProduct | null
   usage: AccountUsage
   institution: string | null
+  onlineAccessUrl: string | null
   initialBalanceCents: number
   lowBalanceThresholdCents: number | null
   annualRatePct: number | null

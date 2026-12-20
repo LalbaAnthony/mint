@@ -207,6 +207,7 @@ export type AccountAttributes = {
   capitalization: Capitalization | null
   anniversaryDate: string | null
   icon: string | null
+  onlineAccessUrl: string | null
   sortOrder: number
   archivedAt: Date | null
   createdAt: Date
@@ -225,6 +226,7 @@ export type AccountCreationAttributes = Optional<
   | 'capitalization'
   | 'anniversaryDate'
   | 'icon'
+  | 'onlineAccessUrl'
   | 'sortOrder'
   | 'archivedAt'
   | 'createdAt'

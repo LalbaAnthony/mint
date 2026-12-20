@@ -691,6 +691,7 @@
           "capitalization": { "$ref": "#/components/schemas/Capitalization" },
           "anniversaryDate": { "type": ["string", "null"], "format": "date" },
           "icon": { "type": ["string", "null"] },
+          "onlineAccessUrl": { "type": ["string", "null"] },
           "currentBalanceCents": { "type": "integer" },
           "reconciliationGapCents": { "type": ["integer", "null"] },
           "investment": { "$ref": "#/components/schemas/InvestmentSummary" },
@@ -715,6 +716,7 @@
           "capitalization",
           "anniversaryDate",
           "icon",
+          "onlineAccessUrl",
           "currentBalanceCents",
           "reconciliationGapCents",
           "investment",
@@ -826,7 +828,8 @@
           "interestMethod": { "$ref": "#/components/schemas/InterestMethod" },
           "capitalization": { "$ref": "#/components/schemas/Capitalization" },
           "anniversaryDate": { "type": ["string", "null"], "format": "date" },
-          "icon": { "$ref": "#/components/schemas/AccountIcon" }
+          "icon": { "$ref": "#/components/schemas/AccountIcon" },
+          "onlineAccessUrl": { "$ref": "#/components/schemas/OnlineAccessUrl" }
         },
         "required": [
           "name",
@@ -842,6 +845,10 @@
       "AccountIcon": {
         "type": ["string", "null"],
         "description": "Data URL of a 64 x 64 WebP or PNG image, at most 16 KiB once decoded (CPT-09)"
+      },
+      "OnlineAccessUrl": {
+        "type": ["string", "null"],
+        "description": "http or https address of the online access to the account, at most 2048 characters (CPT-10)"
       },
       "ReorderAccountsRequest": {
         "type": "object",
@@ -894,7 +901,8 @@
           "interestMethod": { "$ref": "#/components/schemas/InterestMethod" },
           "capitalization": { "$ref": "#/components/schemas/Capitalization" },
           "anniversaryDate": { "type": ["string", "null"], "format": "date" },
-          "icon": { "$ref": "#/components/schemas/AccountIcon" }
+          "icon": { "$ref": "#/components/schemas/AccountIcon" },
+          "onlineAccessUrl": { "$ref": "#/components/schemas/OnlineAccessUrl" }
         }
       },
       "UsageCounts": {
@@ -5024,7 +5032,7 @@
     },
     "/api/v1/accounts/{id}": {
       "patch": {
-        "summary": "Modify an active account; a new usage places it last; a null icon removes it (CPT-09)",
+        "summary": "Modify an active account; a new usage places it last; a null icon or online access address removes it (CPT-09, CPT-10)",
         "tags": ["accounts"],
         "security": [{ "session": [] }],
         "parameters": [

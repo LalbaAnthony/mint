@@ -36,6 +36,7 @@ function account(overrides: Partial<Account>): Account {
     capitalization: null,
     anniversaryDate: null,
     icon: null,
+    onlineAccessUrl: null,
     sortOrder: 0,
     archivedAt: null,
     currentBalanceCents: 200_000,
@@ -372,6 +373,7 @@ describe('account form (CPT-01)', () => {
         initialBalanceDate: parisDate(new Date()),
         lowBalanceThresholdCents: 20_000,
         icon: null,
+        onlineAccessUrl: null,
       })
     })
     await vi.waitFor(() => {
@@ -605,5 +607,319 @@ describe('operations of an account (OPE-05, ADR 0040)', () => {
       [{ label: 'Voir les opérations', disabled: true }, {}, {}, {}, {}],
       [{}],
     ])
+  })
+})
+
+describe('online access of an account (CPT-10, ADR 0044)', () => {
+  const bankUrl = 'https://www.caisse-epargne.example/particuliers'
+  const withAccess = account({ onlineAccessUrl: bankUrl })
+  const archived = account({
+    id: '00000000-0000-4000-8000-0000000000a9',
+    name: 'Compte Revolut',
+    archivedAt: '2026-11-01T10:00:00.000Z',
+    currentBalanceCents: 0,
+    onlineAccessUrl: 'https://app.revolut.example/',
+  })
+
+  afterEach(() => {
+    useConnectivityStore().backOnline()
+  })
+
+  async function mountAccounts(
+    routes: Parameters<typeof installFakeApi>[1] = {},
+  ) {
+    const api = installFakeApi(fetchMock, {
+      'GET /accounts/overview': () => ({
+        ...usOverview,
+        groups: [
+          { usage: 'current', subtotalCents: 200_000, accounts: [withAccess] },
+          { usage: 'emergency', subtotalCents: 500_000, accounts: [lep] },
+        ],
+        archived: [archived],
+      }),
+      'GET /payment-methods': () => [],
+      ...routes,
+    })
+    const wrapper = await mountAccountsPage()
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find(`[data-testid="account-${withAccess.id}"]`).exists(),
+      ).toBe(true)
+    })
+    return { wrapper, api }
+  }
+
+  it('opens the address in a new tab, by a button after the operations button and the second menu entry', async () => {
+    const { wrapper } = await mountAccounts()
+    const row = wrapper.get(`[data-testid="account-${withAccess.id}"]`)
+
+    const button = row.get('[data-testid="account-online-access"]')
+    expect(button.attributes('href')).toBe(bankUrl)
+    expect(button.attributes('target')).toBe('_blank')
+    expect(button.attributes('rel')).toBe('noopener noreferrer')
+    expect(button.attributes('aria-label')).toBe(
+      "Ouvrir l'espace en ligne de Compte courant",
+    )
+    expect(
+      button.element
+        .closest('.contents')
+        ?.classList.contains('max-[359px]:hidden'),
+    ).toBe(true)
+    const order = row
+      .findAll('[data-testid]')
+      .map((element) => element.attributes('data-testid'))
+      .filter((id) =>
+        [
+          'account-operations',
+          'account-online-access',
+          'account-actions',
+        ].includes(id ?? ''),
+      )
+    expect(order).toEqual([
+      'account-operations',
+      'account-online-access',
+      'account-actions',
+    ])
+    const items: unknown = row
+      .getComponent({ name: 'UDropdownMenu' })
+      .props('items')
+    expect(items).toMatchObject([
+      [
+        { label: 'Voir les opérations' },
+        {
+          label: "Ouvrir l'espace en ligne",
+          icon: icons.onlineAccess,
+          to: bankUrl,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          external: true,
+          disabled: false,
+        },
+        { label: 'Modifier' },
+        { label: 'Ajouter un moyen de paiement' },
+        { label: 'Relevés et écarts' },
+        { label: 'Archiver' },
+      ],
+      [{ label: 'Supprimer' }],
+    ])
+  })
+
+  it('keeps an empty slot and no menu entry for an account without address', async () => {
+    const { wrapper } = await mountAccounts()
+    const row = wrapper.get(`[data-testid="account-${lep.id}"]`)
+
+    expect(row.find('[data-testid="account-online-access"]').exists()).toBe(
+      false,
+    )
+    const slot = row.get('[data-testid="account-online-access-slot"]')
+    expect(slot.attributes('aria-hidden')).toBe('true')
+    expect(slot.classes()).toEqual(
+      expect.arrayContaining(['size-8', 'min-w-8', 'max-lg:size-11']),
+    )
+    expect(slot.element.parentElement?.classList).toContain(
+      'max-[359px]:hidden',
+    )
+    const items: unknown = row
+      .getComponent({ name: 'UDropdownMenu' })
+      .props('items')
+    expect(items).toMatchObject([
+      [
+        { label: 'Voir les opérations' },
+        { label: 'Modifier' },
+        { label: 'Ajouter un moyen de paiement' },
+        { label: 'Relevés et écarts' },
+        { label: 'Archiver' },
+      ],
+      [{ label: 'Supprimer' }],
+    ])
+  })
+
+  it('hides the button and the slot in reorder mode', async () => {
+    const { wrapper } = await mountAccounts()
+
+    await wrapper.get('[data-testid="accounts-reorder"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="account-online-access"]').exists()).toBe(
+      false,
+    )
+    expect(
+      wrapper.find('[data-testid="account-online-access-slot"]').exists(),
+    ).toBe(false)
+  })
+
+  it('opens the address of an archived account', async () => {
+    const { wrapper } = await mountAccounts()
+    const section = wrapper.get('[data-testid="archived-accounts"]')
+
+    await section
+      .get('[data-testid="archived-accounts-toggle"]')
+      .trigger('click')
+
+    await vi.waitFor(() => {
+      expect(section.text()).toContain('Compte Revolut')
+    })
+    const row = section.get(`[data-testid="archived-account-${archived.id}"]`)
+    expect(
+      row.get('[data-testid="account-online-access"]').attributes('href'),
+    ).toBe('https://app.revolut.example/')
+    const items: unknown = row
+      .getComponent({ name: 'UDropdownMenu' })
+      .props('items')
+    expect(items).toMatchObject([
+      [
+        { label: 'Voir les opérations' },
+        {
+          label: "Ouvrir l'espace en ligne",
+          to: 'https://app.revolut.example/',
+          target: '_blank',
+          disabled: false,
+        },
+        { label: 'Restaurer' },
+      ],
+      [{ label: 'Supprimer' }],
+    ])
+  })
+
+  it('disables the button and the menu entry offline', async () => {
+    const { wrapper } = await mountAccounts()
+
+    useConnectivityStore().wentOffline()
+    await nextTick()
+
+    const row = wrapper.get(`[data-testid="account-${withAccess.id}"]`)
+    const button = row.get('[data-testid="account-online-access"]')
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('href')).toBeUndefined()
+    const items: unknown = row
+      .getComponent({ name: 'UDropdownMenu' })
+      .props('items')
+    expect(items).toMatchObject([
+      [
+        {},
+        { label: "Ouvrir l'espace en ligne", disabled: true },
+        {},
+        {},
+        {},
+        {},
+      ],
+      [{}],
+    ])
+  })
+
+  async function openCreationForm(
+    wrapper: Awaited<ReturnType<typeof mountAccountsPage>>,
+  ) {
+    await wrapper.get('[data-testid="accounts-add"]').trigger('click')
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="account-form"]')).not.toBeNull()
+    })
+  }
+
+  function submitForm(): void {
+    findInBody('[data-testid="account-form"]')?.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    )
+  }
+
+  it('sends an address typed without scheme with https://', async () => {
+    const { wrapper, api } = await mountAccounts({
+      'POST /accounts': () => withAccess,
+      'GET /auth/session': () => testProfile,
+    })
+    await openCreationForm(wrapper)
+
+    await fillInput('[data-testid="account-name-input"]', 'Compte courant')
+    await fillInput('[data-testid="account-initial-balance"]', '0')
+    await fillInput(
+      '[data-testid="account-online-access-url"]',
+      '  www.caisse-epargne.example/particuliers  ',
+    )
+    submitForm()
+
+    await vi.waitFor(() => {
+      expect(
+        api.requests.find((request) => request.method === 'POST')?.body,
+      ).toMatchObject({
+        onlineAccessUrl: 'https://www.caisse-epargne.example/particuliers',
+      })
+    })
+  })
+
+  it('keeps the scheme of an http address', async () => {
+    const { wrapper, api } = await mountAccounts({
+      'POST /accounts': () => withAccess,
+      'GET /auth/session': () => testProfile,
+    })
+    await openCreationForm(wrapper)
+
+    await fillInput('[data-testid="account-name-input"]', 'Intranet')
+    await fillInput('[data-testid="account-initial-balance"]', '0')
+    await fillInput(
+      '[data-testid="account-online-access-url"]',
+      'http://intranet.example:8080',
+    )
+    submitForm()
+
+    await vi.waitFor(() => {
+      expect(
+        api.requests.find((request) => request.method === 'POST')?.body,
+      ).toMatchObject({ onlineAccessUrl: 'http://intranet.example:8080' })
+    })
+  })
+
+  it('refuses an address of another scheme', async () => {
+    const { wrapper, api } = await mountAccounts()
+    await openCreationForm(wrapper)
+
+    await fillInput('[data-testid="account-name-input"]', 'Compte')
+    await fillInput('[data-testid="account-initial-balance"]', '0')
+    await fillInput(
+      '[data-testid="account-online-access-url"]',
+      'ftp://banque.example',
+    )
+    submitForm()
+
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="account-form"]')?.textContent).toContain(
+        'Adresse invalide',
+      )
+    })
+    expect(api.requests.some((request) => request.method === 'POST')).toBe(
+      false,
+    )
+  })
+
+  it('shows the stored address in the form and removes it when cleared', async () => {
+    const { wrapper, api } = await mountAccounts({
+      [`PATCH /accounts/${withAccess.id}`]: () => ({
+        ...withAccess,
+        onlineAccessUrl: null,
+      }),
+    })
+
+    wrapper
+      .getComponent(AccountGroupCard)
+      .vm.$emit('accountAction', { kind: 'edit', account: withAccess })
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="account-form"]')).not.toBeNull()
+    })
+    const input =
+      findInBody('[data-testid="account-online-access-url"] input') ??
+      findInBody('[data-testid="account-online-access-url"]')
+    expect(input).toBeInstanceOf(HTMLInputElement)
+    if (!(input instanceof HTMLInputElement)) {
+      return
+    }
+    expect(input.value).toBe(bankUrl)
+    expect(input.getAttribute('inputmode')).toBe('url')
+
+    await fillInput('[data-testid="account-online-access-url"]', '')
+    submitForm()
+
+    await vi.waitFor(() => {
+      expect(
+        api.requests.find((request) => request.method === 'PATCH')?.body,
+      ).toMatchObject({ onlineAccessUrl: null })
+    })
   })
 })

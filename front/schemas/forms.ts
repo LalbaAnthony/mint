@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { onlineAccessUrlSchema } from '@mint/shared/schemas/account-online-access'
 import {
   accountNatureSchema,
   accountUsageSchema,
@@ -28,6 +29,7 @@ import {
   localeSchema,
   newPasswordSchema,
 } from '@mint/shared/schemas/user'
+import { withDefaultUrlScheme } from '../app/utils/links'
 import { parseAmountInput, parseRateInput } from '../app/utils/money'
 
 export const noDefaultAccount = 'none'
@@ -115,6 +117,12 @@ function optionalPositiveAmountInputSchema(locale: string) {
   )
 }
 
+const optionalUrlInputSchema = z
+  .string({ error: 'invalid_url' })
+  .trim()
+  .transform((text) => (text === '' ? null : withDefaultUrlScheme(text)))
+  .pipe(onlineAccessUrlSchema.nullable())
+
 const optionalDateInputSchema = z
   .string({ error: 'invalid_date' })
   .trim()
@@ -129,6 +137,7 @@ export function accountFormSchema(today: string, locale: string) {
       regulatedProduct: regulatedProductSchema.nullable(),
       usage: accountUsageSchema,
       institution: optionalLabelInputSchema,
+      onlineAccessUrl: optionalUrlInputSchema,
       initialBalance: amountInputSchema(locale),
       initialBalanceDate: isoDateSchema.refine((date) => date <= today, {
         error: 'date_in_future',

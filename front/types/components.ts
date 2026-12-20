@@ -134,6 +134,10 @@ export interface AccountOperationsButtonProps {
   account: Account
 }
 
+export interface AccountOnlineAccessButtonProps {
+  account: Account
+}
+
 export interface AccountFormModalProps {
   account: Account | null
 }

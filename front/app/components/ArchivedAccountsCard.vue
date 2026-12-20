@@ -33,6 +33,18 @@ function actionItems(account: Account): DropdownMenuItem[][] {
         to: accountOperationsLink(account.id),
         disabled: connectivity.offline,
       },
+      ...(account.onlineAccessUrl === null
+        ? []
+        : [
+            {
+              label: t('accounts.openOnlineAccess'),
+              icon: icons.onlineAccess,
+              to: account.onlineAccessUrl,
+              ...externalLinkAttributes,
+              external: true,
+              disabled: connectivity.offline,
+            },
+          ]),
       {
         label: t('common.restore'),
         icon: icons.restore,
@@ -96,6 +108,7 @@ function actionItems(account: Account): DropdownMenuItem[][] {
               class="text-sm font-semibold"
             />
             <AccountOperationsButton :account="account" />
+            <AccountOnlineAccessButton :account="account" />
             <UDropdownMenu
               :items="actionItems(account)"
               :content="{ align: 'end' }"

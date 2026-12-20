@@ -11,6 +11,17 @@ export function accountOperationsLink(accountId: string): RouteLocationRaw {
   return { path: '/operations', query: { account: accountId } }
 }
 
+const urlSchemePattern = /^[a-z][a-z0-9+.-]*:\/\//i
+
+export function withDefaultUrlScheme(address: string): string {
+  return urlSchemePattern.test(address) ? address : `https://${address}`
+}
+
+export const externalLinkAttributes = {
+  target: '_blank',
+  rel: 'noopener noreferrer',
+} as const
+
 export function linkedOperationAccountIds(query: LocationQuery): string[] {
   const parsed = resourceIdParamsSchema.safeParse({ id: query.account })
   return parsed.success ? [parsed.data.id] : []

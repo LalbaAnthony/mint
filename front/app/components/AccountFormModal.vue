@@ -60,6 +60,7 @@ function emptyState(): AccountFormState {
     capitalization: 'dec31',
     anniversaryDate: '',
     icon: null,
+    onlineAccessUrl: '',
   }
 }
 
@@ -89,6 +90,7 @@ function stateFrom(account: Account): AccountFormState {
     capitalization: account.capitalization ?? 'dec31',
     anniversaryDate: account.anniversaryDate ?? '',
     icon: account.icon,
+    onlineAccessUrl: account.onlineAccessUrl ?? '',
   }
 }
 
@@ -247,6 +249,7 @@ async function submit(): Promise<void> {
     initialBalanceDate: parsed.data.initialBalanceDate,
     lowBalanceThresholdCents: parsed.data.lowBalanceThreshold,
     icon: parsed.data.icon,
+    onlineAccessUrl: parsed.data.onlineAccessUrl,
     ...(isSavingsNature(parsed.data.nature)
       ? {
           depositCapCents: parsed.data.depositCap,
@@ -395,6 +398,21 @@ async function submit(): Promise<void> {
           name="institution"
         >
           <UInput v-model="state.institution" class="w-full" />
+        </AppFormField>
+        <AppFormField
+          :label="t('accounts.fields.onlineAccessUrl')"
+          :hint="t('common.optional')"
+          name="onlineAccessUrl"
+        >
+          <UInput
+            v-model="state.onlineAccessUrl"
+            inputmode="url"
+            autocomplete="url"
+            autocapitalize="none"
+            :spellcheck="false"
+            class="w-full"
+            data-testid="account-online-access-url"
+          />
         </AppFormField>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AppFormField

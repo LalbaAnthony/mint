@@ -4,6 +4,7 @@ export const icons = {
   allAccounts: 'lucide:wallet',
   noAccount: 'lucide:ban',
   removeAccountIcon: 'lucide:x',
+  onlineAccess: 'lucide:globe',
   calendar: 'lucide:calendar-days',
   operations: 'lucide:receipt',
   more: 'lucide:ellipsis',

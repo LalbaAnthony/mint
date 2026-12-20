@@ -130,7 +130,7 @@ export const updateAccountRoute = defineUserRoute({
   method: 'patch',
   path: '/accounts/:id',
   summary:
-    'Modify an active account; a new usage places it last; a null icon removes it (CPT-09)',
+    'Modify an active account; a new usage places it last; a null icon or online access address removes it (CPT-09, CPT-10)',
   tag,
   body: updateAccountRequestSchema,
   requestBody: accountRequestBody,

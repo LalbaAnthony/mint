@@ -29,6 +29,7 @@ import * as addUserTheme from './0027-add-user-theme.js'
 import * as addUserDefaultAccount from './0028-add-user-default-account.js'
 import * as enableUnaccent from './0029-enable-unaccent.js'
 import * as addAccountIcon from './0030-add-account-icon.js'
+import * as addAccountOnlineAccessUrl from './0031-add-account-online-access-url.js'
 
 export const migrations: Migration[] = [
   { name: '0001-enable-citext', ...enableCitext },
@@ -64,4 +65,8 @@ export const migrations: Migration[] = [
   { name: '0028-add-user-default-account', ...addUserDefaultAccount },
   { name: '0029-enable-unaccent', ...enableUnaccent },
   { name: '0030-add-account-icon', ...addAccountIcon },
+  {
+    name: '0031-add-account-online-access-url',
+    ...addAccountOnlineAccessUrl,
+  },
 ]

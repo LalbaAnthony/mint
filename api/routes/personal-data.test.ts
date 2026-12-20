@@ -38,7 +38,12 @@ const exportDocumentSchema = z.object({
     defaultAccountId: z.uuid().nullable(),
   }),
   accounts: z.array(
-    z.object({ id: z.uuid(), name: z.string(), icon: z.string().nullable() }),
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      icon: z.string().nullable(),
+      onlineAccessUrl: z.string().nullable(),
+    }),
   ),
   operations: z.array(
     z.object({ label: z.string(), tagIds: z.array(z.uuid()) }),
@@ -80,8 +85,13 @@ async function signedInUser(role: 'user' | 'admin' = 'user') {
   return { user, client }
 }
 
+const bankUrl = 'https://www.caisse-epargne.example/'
+
 async function populate(client: TestClient): Promise<void> {
-  const currentId = await createAccount(client, { icon: pngIconDataUrl() })
+  const currentId = await createAccount(client, {
+    icon: pngIconDataUrl(),
+    onlineAccessUrl: bankUrl,
+  })
   const livretId = await createSavingsAccount(client)
   const peaId = await createAccount(client, {
     name: 'PEA',
@@ -259,6 +269,9 @@ describe('US-19 export (AUTH-08)', () => {
       null,
       null,
     ])
+    expect(document.accounts.map((account) => account.onlineAccessUrl)).toEqual(
+      [bankUrl, null, null],
+    )
     expect(document.profile.defaultAccountId).toBe(
       document.accounts.find((account) => account.name === 'Compte courant')
         ?.id,
@@ -274,6 +287,7 @@ describe('US-19 export (AUTH-08)', () => {
     expect(entries.get('comptes.csv')?.toString('utf8')).not.toContain(
       'data:image',
     )
+    expect(entries.get('comptes.csv')?.toString('utf8')).not.toContain(bankUrl)
     expect(csvLines(entries.get('echeances.csv'))).toHaveLength(1 + 1)
     expect(csvLines(entries.get('categories.csv'))).toHaveLength(
       1 + document.categories.length,

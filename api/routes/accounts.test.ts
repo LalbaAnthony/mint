@@ -123,6 +123,7 @@ describe('US-04 where my money is (CPT-01, CPT-08)', () => {
       capitalization: null,
       anniversaryDate: null,
       icon: null,
+      onlineAccessUrl: null,
       currentBalanceCents: 200_000,
       reconciliationGapCents: null,
       investment: null,
@@ -366,6 +367,144 @@ describe('account icon (CPT-09, ADR 0041)', () => {
         { replacements: { icon: 'https://example.org/icon.png', id } },
       ),
     ).rejects.toThrow(/accounts_icon_check/)
+  })
+})
+
+describe('online access (CPT-10, ADR 0044)', () => {
+  const bankUrl = 'https://www.caisse-epargne.example/particuliers'
+
+  it('stores an address at creation, keeps it on an unrelated change and removes it with null', async () => {
+    const client = await loggedInClient()
+
+    const created = await client.post(
+      '/accounts',
+      accountInput({ onlineAccessUrl: bankUrl }),
+    )
+    const renamed = await client.patch(`/accounts/${created.body.id}`, {
+      name: 'Compte joint',
+    })
+    const listed = await overview(client)
+    const removed = await client.patch(`/accounts/${created.body.id}`, {
+      onlineAccessUrl: null,
+    })
+
+    expect(created.status).toBe(201)
+    expect(created.body.onlineAccessUrl).toBe(bankUrl)
+    expect(renamed.body.onlineAccessUrl).toBe(bankUrl)
+    expect(listed.groups[0]?.accounts[0]?.onlineAccessUrl).toBe(bankUrl)
+    expect(removed.status).toBe(200)
+    expect(removed.body.onlineAccessUrl).toBeNull()
+  })
+
+  it('stores no address when the field is left out', async () => {
+    const client = await loggedInClient()
+
+    const response = await client.post('/accounts', accountInput())
+
+    expect(response.body.onlineAccessUrl).toBeNull()
+  })
+
+  it('replaces the address and keeps it on an archived account', async () => {
+    const client = await loggedInClient()
+    const id = await createAccount(client, { onlineAccessUrl: bankUrl })
+
+    const replaced = await client.patch(`/accounts/${id}`, {
+      onlineAccessUrl: 'http://intranet.example:8080/banque',
+    })
+    await client.post(`/accounts/${id}/archive`)
+    const listed = await overview(client)
+
+    expect(replaced.body.onlineAccessUrl).toBe(
+      'http://intranet.example:8080/banque',
+    )
+    expect(listed.archived[0]?.onlineAccessUrl).toBe(
+      'http://intranet.example:8080/banque',
+    )
+  })
+
+  it.each([
+    ['an http address', 'http://banque.example'],
+    ['credentials', 'https://jean:secret@banque.example/'],
+    ['a query and a fragment', 'https://banque.example/?a=1&b=2#compte'],
+    ['an IPv6 host and a port', 'https://[2001:db8::1]:8443/'],
+    ['an upper case scheme', 'HTTPS://BANQUE.EXAMPLE'],
+  ])('accepts %s', async (_case, onlineAccessUrl) => {
+    const client = await loggedInClient()
+
+    const response = await client.post(
+      '/accounts',
+      accountInput({ onlineAccessUrl }),
+    )
+
+    expect(response.status).toBe(201)
+    expect(response.body.onlineAccessUrl).toBe(onlineAccessUrl)
+  })
+
+  it('trims the address', async () => {
+    const client = await loggedInClient()
+
+    const response = await client.post(
+      '/accounts',
+      accountInput({ onlineAccessUrl: `  ${bankUrl}  ` }),
+    )
+
+    expect(response.body.onlineAccessUrl).toBe(bankUrl)
+  })
+
+  it.each([
+    ['an address without scheme', 'banque.example'],
+    ['another scheme', 'ftp://banque.example'],
+    ['a script', 'javascript:alert(1)'],
+    ['an empty address', '   '],
+    ['an address without host', 'https://'],
+    ['a space inside', 'https://banque.example/mon compte'],
+    ['a port out of range', 'https://banque.example:65536/'],
+    [
+      'more than 2048 characters',
+      `https://banque.example/${'a'.repeat(2048 - 22)}`,
+    ],
+  ])('rejects %s', async (_case, onlineAccessUrl) => {
+    const client = await loggedInClient()
+
+    const response = await client.post(
+      '/accounts',
+      accountInput({ onlineAccessUrl }),
+    )
+
+    expect(response.status).toBe(400)
+    expect(response.body.issues).toEqual([
+      { path: ['onlineAccessUrl'], message: 'invalid_url' },
+    ])
+  })
+
+  it('accepts an address of 2048 characters next to an icon at the size limit', async () => {
+    const client = await loggedInClient()
+    const onlineAccessUrl = `https://banque.example/${'a'.repeat(2048 - 23)}`
+    const icon = pngIconDataUrl(64, 64, 16 * 1024)
+
+    const response = await client.post(
+      '/accounts',
+      accountInput({ onlineAccessUrl, icon }),
+    )
+
+    expect(onlineAccessUrl).toHaveLength(2048)
+    expect(response.status).toBe(201)
+    expect(response.body.onlineAccessUrl).toBe(onlineAccessUrl)
+  })
+
+  it.each([
+    ['an address of another scheme', 'ftp://banque.example'],
+    ['more than 2048 characters', `https://${'a'.repeat(2041)}`],
+  ])('refuses at the database level %s', async (_case, onlineAccessUrl) => {
+    const client = await loggedInClient()
+    const id = await createAccount(client)
+
+    await expect(
+      context.dependencies.sequelize.query(
+        'UPDATE accounts SET online_access_url = :onlineAccessUrl WHERE id = :id',
+        { replacements: { onlineAccessUrl, id } },
+      ),
+    ).rejects.toThrow(/accounts_online_access_url_check/)
   })
 })
 

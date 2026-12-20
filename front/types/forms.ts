@@ -83,6 +83,7 @@ export type AccountFormState = {
   capitalization: Capitalization
   anniversaryDate: string
   icon: string | null
+  onlineAccessUrl: string
 }
 
 export type AccountFormOutput = z.output<ReturnType<typeof accountFormSchema>>

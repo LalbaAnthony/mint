@@ -134,6 +134,7 @@ export default defineNuxtConfig({
         'lucide:pause',
         'lucide:play',
         'lucide:calendar-cog',
+        'lucide:globe',
       ],
     },
   },

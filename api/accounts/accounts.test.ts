@@ -20,6 +20,7 @@ function account(overrides: Partial<Account>): Account {
     capitalization: null,
     anniversaryDate: null,
     icon: null,
+    onlineAccessUrl: null,
     sortOrder: 0,
     archivedAt: null,
     currentBalanceCents: 0,

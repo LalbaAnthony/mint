@@ -30,6 +30,10 @@ defineProps<SkeletonCountProps>()
           </div>
           <SkeletonAmount concealable class="text-sm font-semibold" />
           <SkeletonControl kind="touch-icon-button" />
+          <SkeletonControl
+            kind="touch-icon-button"
+            class="max-[359px]:hidden"
+          />
           <SkeletonControl kind="touch-icon-button" />
         </ListRow>
       </li>

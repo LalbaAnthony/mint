@@ -126,6 +126,16 @@ describe('seedDatabase', () => {
     expect(
       accounts.filter((account) => account.archivedAt !== null),
     ).toHaveLength(1)
+    expect(accounts.map((account) => account.onlineAccessUrl !== null)).toEqual(
+      [true, true, true, false, true],
+    )
+    expect(
+      accounts.every(
+        (account) =>
+          account.onlineAccessUrl === null ||
+          new URL(account.onlineAccessUrl).hostname.endsWith('.example'),
+      ),
+    ).toBe(true)
     expect(paymentMethods).toHaveLength(seedPaymentMethods.length)
     expect(
       paymentMethods.filter((method) => method.archivedAt !== null),
