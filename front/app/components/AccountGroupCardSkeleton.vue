@@ -46,7 +46,6 @@ defineProps<SkeletonCountProps>()
               aria-hidden="true"
             />
           </div>
-          <SkeletonControl kind="touch-icon-button" class="max-sm:hidden" />
           <SkeletonControl kind="touch-icon-button" />
         </ListRow>
       </li>

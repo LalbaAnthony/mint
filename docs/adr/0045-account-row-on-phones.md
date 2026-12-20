@@ -1,6 +1,6 @@
 # ADR 0045 · Ligne d'un compte sur téléphone
 
-Statut : acceptée · 20 décembre 2026 · Exigences : CPT-07, CPT-08, CPT-10, OPE-05, NF-UX-01, NF-PWA-02, CHG-20, CHG-41, CHG-47, CHG-50, CHG-107, CHG-108 · Amende l'ADR 0040 (bouton « Voir les opérations » retiré de la ligne), l'ADR 0044 (place du bouton de l'espace en ligne, seuil de 360 px), CPT-08 et CPT-10 du cahier des charges, CHG-107, le rattachement aux lots et le registre des décisions de la charte graphique, et ajoute CHG-108
+Statut : acceptée, amendée par ADR 0046 (bouton de l'espace en ligne retiré de la ligne et du skeleton) · 20 décembre 2026 · Exigences : CPT-07, CPT-08, CPT-10, OPE-05, NF-UX-01, NF-PWA-02, CHG-20, CHG-41, CHG-47, CHG-50, CHG-107, CHG-108 · Amende l'ADR 0040 (bouton « Voir les opérations » retiré de la ligne), l'ADR 0044 (place du bouton de l'espace en ligne, seuil de 360 px), CPT-08 et CPT-10 du cahier des charges, CHG-107, le rattachement aux lots et le registre des décisions de la charte graphique, et ajoute CHG-108
 
 ## Contexte
 

@@ -130,10 +130,6 @@ export type ArchivedAccountsCardEmits = {
   accountAction: [action: AccountAction]
 }
 
-export interface AccountOnlineAccessButtonProps {
-  account: Account
-}
-
 export interface AccountFormModalProps {
   account: Account | null
 }

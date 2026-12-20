@@ -54,7 +54,7 @@ async function createAccount(
   await expect(form).toBeHidden()
 }
 
-test('US-04, PAY-01, ADR 0045: create accounts, see where my money is on desktop and phone, attach a payment method', async ({
+test('US-04, PAY-01, ADR 0045, ADR 0046: create accounts, see where my money is on desktop and phone, attach a payment method', async ({
   page,
 }) => {
   const guard = guardPage(page)
@@ -123,14 +123,10 @@ test('US-04, PAY-01, ADR 0045: create accounts, see where my money is on desktop
   await expect(currentGroup).toContainText('1 moyen de paiement')
 
   await expect(page.getByTestId('account-operations')).toHaveCount(0)
-  await expect(
-    currentGroup.getByTestId('account-online-access-slot'),
-  ).toBeVisible()
+  await expect(page.getByTestId('account-online-access')).toHaveCount(0)
+  await expect(page.getByTestId('account-online-access-slot')).toHaveCount(0)
 
   await page.setViewportSize({ width: 412, height: 915 })
-  await expect(
-    currentGroup.getByTestId('account-online-access-slot'),
-  ).toBeHidden()
   for (const row of await page
     .locator('[data-testid^="usage-group-"] li[data-sortable-item="account"]')
     .all()) {

@@ -107,7 +107,6 @@ function actionItems(account: Account): DropdownMenuItem[][] {
               concealable
               class="text-sm font-semibold"
             />
-            <AccountOnlineAccessButton :account="account" />
             <UDropdownMenu
               :items="actionItems(account)"
               :content="{ align: 'end' }"

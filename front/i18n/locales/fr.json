@@ -126,7 +126,6 @@
     "archivedSection": "Comptes archivés ({n})",
     "viewOperations": "Voir les opérations",
     "openOnlineAccess": "Ouvrir l'espace en ligne",
-    "openOnlineAccessOf": "Ouvrir l'espace en ligne de {name}",
     "icon": {
       "choose": "Choisir une icône",
       "remove": "Retirer l'icône",

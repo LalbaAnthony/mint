@@ -296,7 +296,6 @@ function actionItems(account: Account): DropdownMenuItem[][] {
             />
           </template>
           <template v-else>
-            <AccountOnlineAccessButton :account="account" />
             <UDropdownMenu
               :items="actionItems(account)"
               :content="{ align: 'end' }"
