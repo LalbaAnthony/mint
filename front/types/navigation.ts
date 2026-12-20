@@ -6,6 +6,7 @@ export type NavigationEntryId =
   | 'schedules'
   | 'subscriptions'
   | 'budgets'
+  | 'envelopes'
   | 'import'
   | 'rules'
   | 'profile'

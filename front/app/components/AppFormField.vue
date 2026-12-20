@@ -1,9 +1,17 @@
 <script setup lang="ts">
+import { formErrorsInjectionKey } from '@nuxt/ui/composables/useFormField'
 import type { AppFormFieldProps } from '~~/types/components'
 
 const props = defineProps<AppFormFieldProps>()
 
 const field = useTemplateRef('field')
+const formErrors = inject(formErrorsInjectionKey, null)
+
+const hasError = computed(
+  () =>
+    (props.error !== undefined && props.error !== '') ||
+    (formErrors?.value.some((error) => error.name === props.name) ?? false),
+)
 
 useAutofocusField({
   name: () => props.name,
@@ -20,11 +28,12 @@ useAutofocusField({
     :label="label"
     :name="name"
     :hint="hint"
+    :help="help"
     :error="error"
     :ui="{ hint: 'text-xs font-medium', error: 'empty:hidden' }"
   >
     <slot />
-    <template #error="{ error }">
+    <template v-if="help === undefined || hasError" #error="{ error }">
       <span
         v-if="typeof error === 'string'"
         class="flex items-center gap-1 text-error"

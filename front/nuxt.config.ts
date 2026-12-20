@@ -48,6 +48,7 @@ export default defineNuxtConfig({
         'lucide:calendar-clock',
         'lucide:repeat',
         'lucide:chart-pie',
+        'lucide:target',
         'lucide:file-up',
         'lucide:wand-sparkles',
         'lucide:bell',

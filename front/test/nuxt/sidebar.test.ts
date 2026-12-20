@@ -58,6 +58,7 @@ describe('AppSidebar (CHG-55)', () => {
       'Échéances',
       'Abonnements',
       'Budgets',
+      'Enveloppes',
       'Import',
       'Règles',
     ])

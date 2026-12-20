@@ -104,6 +104,7 @@ describe('offline copies of the API (NF-PWA-02, US-20)', () => {
     expect(isOfflineCacheable('/calendar/2026-12-01?horizonMonths=3')).toBe(
       true,
     )
+    expect(isOfflineCacheable('/envelopes')).toBe(true)
     expect(isOfflineCacheable('/rules')).toBe(false)
     expect(isOfflineCacheable('/profile/passkeys')).toBe(false)
   })

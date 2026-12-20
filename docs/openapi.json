@@ -1956,6 +1956,178 @@
         },
         "required": ["amountCents"]
       },
+      "EnvelopeListResponse": {
+        "type": "object",
+        "properties": {
+          "today": { "type": "string", "format": "date" },
+          "lines": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EnvelopeLine" }
+          },
+          "totals": { "$ref": "#/components/schemas/EnvelopeTotals" },
+          "archived": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Envelope" }
+          },
+          "accounts": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EnvelopeAccount" }
+          }
+        },
+        "required": ["today", "lines", "totals", "archived", "accounts"]
+      },
+      "EnvelopeLine": {
+        "type": "object",
+        "properties": {
+          "envelope": { "$ref": "#/components/schemas/Envelope" },
+          "status": { "$ref": "#/components/schemas/EnvelopeStatus" }
+        },
+        "required": ["envelope", "status"]
+      },
+      "Envelope": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "label": { "type": "string" },
+          "targetCents": { "type": "integer" },
+          "targetDate": { "type": ["string", "null"], "format": "date" },
+          "note": { "type": ["string", "null"] },
+          "parts": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EnvelopePart" }
+          },
+          "archivedAt": { "type": ["string", "null"], "format": "date-time" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": [
+          "id",
+          "label",
+          "targetCents",
+          "targetDate",
+          "note",
+          "parts",
+          "archivedAt",
+          "createdAt"
+        ]
+      },
+      "EnvelopePart": {
+        "type": "object",
+        "properties": {
+          "accountId": { "type": "string", "format": "uuid" },
+          "amountCents": { "type": "integer" }
+        },
+        "required": ["accountId", "amountCents"]
+      },
+      "EnvelopeStatus": {
+        "type": "object",
+        "properties": {
+          "reservedCents": { "type": "integer" },
+          "remainingCents": { "type": "integer" },
+          "excessCents": { "type": "integer" },
+          "reached": { "type": "boolean" },
+          "overdue": { "type": "boolean" },
+          "months": { "type": ["integer", "null"] },
+          "monthlyEffortCents": { "type": ["integer", "null"] }
+        },
+        "required": [
+          "reservedCents",
+          "remainingCents",
+          "excessCents",
+          "reached",
+          "overdue",
+          "months",
+          "monthlyEffortCents"
+        ]
+      },
+      "EnvelopeTotals": {
+        "type": "object",
+        "properties": {
+          "targetCents": { "type": "integer" },
+          "reservedCents": { "type": "integer" },
+          "remainingCents": { "type": "integer" },
+          "monthlyEffortCents": { "type": "integer" }
+        },
+        "required": [
+          "targetCents",
+          "reservedCents",
+          "remainingCents",
+          "monthlyEffortCents"
+        ]
+      },
+      "EnvelopeAccount": {
+        "type": "object",
+        "properties": {
+          "accountId": { "type": "string", "format": "uuid" },
+          "usage": { "$ref": "#/components/schemas/AccountUsage" },
+          "currentBalanceCents": { "type": "integer" },
+          "reservedCents": { "type": "integer" }
+        },
+        "required": [
+          "accountId",
+          "usage",
+          "currentBalanceCents",
+          "reservedCents"
+        ]
+      },
+      "CreateEnvelopeRequest": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "targetCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "targetDate": { "type": ["string", "null"], "format": "date" },
+          "note": { "type": ["string", "null"], "maxLength": 1000 },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": { "type": "string", "format": "uuid" },
+                "amountCents": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99999999999
+                }
+              },
+              "required": ["accountId", "amountCents"]
+            },
+            "maxItems": 50
+          }
+        },
+        "required": ["label", "targetCents", "targetDate", "note", "parts"]
+      },
+      "UpdateEnvelopeRequest": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "targetCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99999999999
+          },
+          "targetDate": { "type": ["string", "null"], "format": "date" },
+          "note": { "type": ["string", "null"], "maxLength": 1000 },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": { "type": "string", "format": "uuid" },
+                "amountCents": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99999999999
+                }
+              },
+              "required": ["accountId", "amountCents"]
+            },
+            "maxItems": 50
+          }
+        }
+      },
       "BalanceCurveResponse": {
         "type": "object",
         "properties": {
@@ -3097,9 +3269,19 @@
           "budgets": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/SearchBudget" }
+          },
+          "envelopes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SearchEnvelope" }
           }
         },
-        "required": ["accounts", "operations", "schedules", "budgets"]
+        "required": [
+          "accounts",
+          "operations",
+          "schedules",
+          "budgets",
+          "envelopes"
+        ]
       },
       "SearchOperations": {
         "type": "object",
@@ -3124,6 +3306,19 @@
           }
         },
         "required": ["budget", "status"]
+      },
+      "SearchEnvelope": {
+        "type": "object",
+        "properties": {
+          "envelope": { "$ref": "#/components/schemas/Envelope" },
+          "status": {
+            "allOf": [
+              { "$ref": "#/components/schemas/EnvelopeStatus" },
+              { "type": ["object", "null"] }
+            ]
+          }
+        },
+        "required": ["envelope", "status"]
       }
     },
     "parameters": {}
@@ -5032,7 +5227,7 @@
     },
     "/api/v1/accounts/{id}": {
       "patch": {
-        "summary": "Modify an active account; a new usage places it last; a null icon or online access address removes it (CPT-09, CPT-10)",
+        "summary": "Modify an active account; a new usage places it last, the current usage removes its envelope parts (ENL-08); a null icon or online access address removes it (CPT-09, CPT-10)",
         "tags": ["accounts"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -5105,7 +5300,7 @@
         }
       },
       "delete": {
-        "summary": "Delete an account that no operation, schedule or budget references, with its payment methods (CPT-07)",
+        "summary": "Delete an account that no operation, schedule or budget references, with its payment methods and envelope parts (CPT-07, ENL-08)",
         "tags": ["accounts"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -5157,7 +5352,7 @@
     },
     "/api/v1/accounts/{id}/archive": {
       "post": {
-        "summary": "Archive an account and its active payment methods (CPT-07); an archived default account is cleared from the profile (ADR 0033)",
+        "summary": "Archive an account and its active payment methods, and remove its envelope parts (CPT-07, ENL-08); an archived default account is cleared from the profile (ADR 0033)",
         "tags": ["accounts"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -7854,6 +8049,327 @@
           },
           "404": {
             "description": "Unknown budget, or month not the first day of one",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/envelopes": {
+      "get": {
+        "summary": "Active envelopes with their reserved amount, remaining amount and monthly effort, their totals, the archived envelopes and the eligible accounts (ENL-02 to ENL-06)",
+        "tags": ["envelopes"],
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": {
+            "description": "Envelopes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create an envelope; each part must fit in the available amount of its account (ENL-01 to ENL-03)",
+        "tags": ["envelopes"],
+        "security": [{ "session": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Token returned by GET /api/v1/csrf"
+            },
+            "required": true,
+            "description": "Token returned by GET /api/v1/csrf",
+            "name": "x-csrf-token",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateEnvelopeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Envelope created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Envelope" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, account not eligible, or part above the available amount of its account",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown envelope or account",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/envelopes/{id}": {
+      "patch": {
+        "summary": "Modify an envelope; parts, when given, replace all of them and are all checked again (ENL-03); an archived envelope takes no part",
+        "tags": ["envelopes"],
+        "security": [{ "session": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Token returned by GET /api/v1/csrf"
+            },
+            "required": true,
+            "description": "Token returned by GET /api/v1/csrf",
+            "name": "x-csrf-token",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateEnvelopeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Envelope modified",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Envelope" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, account not eligible, or part above the available amount of its account",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown envelope or account",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "409": {
+            "description": "Parts given to an archived envelope",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an envelope and its parts (ENL-07)",
+        "tags": ["envelopes"],
+        "security": [{ "session": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Token returned by GET /api/v1/csrf"
+            },
+            "required": true,
+            "description": "Token returned by GET /api/v1/csrf",
+            "name": "x-csrf-token",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "204": { "description": "Envelope deleted" },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown envelope or account",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/envelopes/{id}/archive": {
+      "post": {
+        "summary": "Archive an envelope and remove its parts; label, target, target date and note are kept (ENL-07)",
+        "tags": ["envelopes"],
+        "security": [{ "session": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Token returned by GET /api/v1/csrf"
+            },
+            "required": true,
+            "description": "Token returned by GET /api/v1/csrf",
+            "name": "x-csrf-token",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope archived",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Envelope" }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown envelope or account",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "409": {
+            "description": "Envelope already archived",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/envelopes/{id}/restore": {
+      "post": {
+        "summary": "Restore an archived envelope, active again without part (ENL-07)",
+        "tags": ["envelopes"],
+        "security": [{ "session": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "string", "format": "uuid" },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Token returned by GET /api/v1/csrf"
+            },
+            "required": true,
+            "description": "Token returned by GET /api/v1/csrf",
+            "name": "x-csrf-token",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Envelope restored",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Envelope" }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown envelope or account",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "409": {
+            "description": "Envelope not archived",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }

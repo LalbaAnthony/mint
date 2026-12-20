@@ -46,6 +46,8 @@ import type { ChartTheme } from '~~/types/forecast'
 import { apiFailure, installFakeApi } from '../fake-api'
 import {
   account,
+  envelopeLine,
+  envelopeList,
   euros,
   ids,
   livret,
@@ -387,6 +389,58 @@ describe('dashboard view (DSH-01)', () => {
     )
   })
 
+  it('shows the envelopes card under the current accounts, with active envelopes only (ENL-09)', async () => {
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      'GET /forecast/curve?horizonMonths=3': () => curve(),
+      ...dashboardHandlers(),
+      'GET /envelopes': () => envelopeList([envelopeLine(600_000)]),
+    })
+
+    const wrapper = await mountInApp(DashboardPage, {
+      route: '/',
+      global: { stubs: { Echarts: true } },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="dashboard-envelopes"]').exists()).toBe(
+        true,
+      )
+    })
+    expect(
+      wrapper
+        .get('[data-testid="dashboard-envelopes"]')
+        .element.previousElementSibling?.getAttribute('data-testid'),
+    ).toBe('dashboard-current-accounts')
+  })
+
+  it('leaves the envelopes card out without active envelopes (ENL-09)', async () => {
+    const api = installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      'GET /forecast/curve?horizonMonths=3': () => curve(),
+      ...dashboardHandlers(),
+    })
+
+    const wrapper = await mountInApp(DashboardPage, {
+      route: '/',
+      global: { stubs: { Echarts: true } },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(api.requests.map((request) => request.path)).toContain(
+        '/envelopes',
+      )
+      expect(
+        wrapper.find('[data-testid="dashboard-current-accounts"]').exists(),
+      ).toBe(true)
+    })
+    expect(wrapper.find('[data-testid="dashboard-envelopes"]').exists()).toBe(
+      false,
+    )
+  })
+
   it('ends with the author credit linking to their site in a new tab', async () => {
     installFakeApi(fetchMock, {
       ...referentialHandlers(),
@@ -691,6 +745,7 @@ function dashboardHandlers() {
     'GET /dashboard/breakdown?from=2026-11-01&to=2026-11-30': () =>
       breakdownFixture(),
     'GET /dashboard/monthly?horizonMonths=3': () => monthlyFixture(),
+    'GET /envelopes': () => envelopeList([]),
   }
 }
 

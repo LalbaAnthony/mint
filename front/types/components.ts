@@ -15,6 +15,7 @@ import type {
   MoneyVariant,
   PaymentMethodAction,
 } from './referentials'
+import type { EnvelopeImpact } from './envelopes'
 import type { AccountOption, AccountOptionVisual } from './forms'
 
 export interface ViewPanelProps {
@@ -30,6 +31,7 @@ export interface AppFormFieldProps {
   label: string
   name: string
   hint?: string
+  help?: string
   error?: string
 }
 
@@ -149,6 +151,7 @@ export type ArchivedAccountsCardEmits = {
 
 export interface AccountFormModalProps {
   account: Account | null
+  envelopeImpacts: EnvelopeImpact[]
 }
 
 export type AccountFormModalEmits = {

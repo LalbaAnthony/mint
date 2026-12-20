@@ -79,6 +79,18 @@ export const exportLabels: ExportLabelSet = {
           'Actif',
         ],
       },
+      envelopes: {
+        file: 'enveloppes.csv',
+        headers: [
+          'Libellé',
+          'Objectif',
+          'Date cible',
+          'Réservé',
+          'Parts',
+          'Note',
+          'Archivée',
+        ],
+      },
       categories: {
         file: 'categories.csv',
         headers: [
@@ -193,6 +205,18 @@ export const exportLabels: ExportLabelSet = {
           'Account or payment method',
           'Carry over',
           'Active',
+        ],
+      },
+      envelopes: {
+        file: 'envelopes.csv',
+        headers: [
+          'Label',
+          'Target',
+          'Target date',
+          'Reserved',
+          'Parts',
+          'Note',
+          'Archived',
         ],
       },
       categories: {

@@ -456,6 +456,50 @@ export type BudgetMonthOverrideModel = Model<
 > &
   BudgetMonthOverrideAttributes
 
+export type EnvelopeAttributes = {
+  id: string
+  userId: string
+  label: string
+  targetCents: number
+  targetDate: string | null
+  note: string | null
+  archivedAt: Date | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export type EnvelopeCreationAttributes = Optional<
+  EnvelopeAttributes,
+  'id' | 'targetDate' | 'note' | 'archivedAt' | 'createdAt' | 'updatedAt'
+>
+
+export type EnvelopeModel = Model<
+  EnvelopeAttributes,
+  EnvelopeCreationAttributes
+> &
+  EnvelopeAttributes
+
+export type EnvelopePartAttributes = {
+  id: string
+  userId: string
+  envelopeId: string
+  accountId: string
+  amountCents: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+export type EnvelopePartCreationAttributes = Optional<
+  EnvelopePartAttributes,
+  'id' | 'createdAt' | 'updatedAt'
+>
+
+export type EnvelopePartModel = Model<
+  EnvelopePartAttributes,
+  EnvelopePartCreationAttributes
+> &
+  EnvelopePartAttributes
+
 export type Models = {
   User: ModelStatic<UserModel>
   Session: ModelStatic<SessionModel>
@@ -471,6 +515,8 @@ export type Models = {
   Budget: ModelStatic<BudgetModel>
   BudgetCategory: ModelStatic<BudgetCategoryModel>
   BudgetMonthOverride: ModelStatic<BudgetMonthOverrideModel>
+  Envelope: ModelStatic<EnvelopeModel>
+  EnvelopePart: ModelStatic<EnvelopePartModel>
   ImportMapping: ModelStatic<ImportMappingModel>
   ImportBatch: ModelStatic<ImportBatchModel>
   ImportRow: ModelStatic<ImportRowModel>

@@ -43,6 +43,7 @@ const isDesktop = useMediaQuery('(min-width: 1024px)')
 
 const today = ref(parisDate(new Date()))
 const saving = ref(false)
+const envelopeImpactText = useEnvelopeImpactText()
 
 function emptyState(): AccountFormState {
   return {
@@ -227,6 +228,14 @@ const productItems = computed<SelectItem<RegulatedProduct>[]>(() =>
   })),
 )
 
+const removesEnvelopeParts = computed(
+  () =>
+    props.account !== null &&
+    props.account.usage !== 'current' &&
+    state.usage === 'current' &&
+    props.envelopeImpacts.length > 0,
+)
+
 const usageItems = computed<SelectItem<AccountUsage>[]>(() =>
   accountUsages.map((usage) => ({
     label: t(`accounts.usages.${usage}`),
@@ -392,6 +401,16 @@ async function submit(): Promise<void> {
             data-testid="account-usage"
           />
         </AppFormField>
+        <UAlert
+          v-if="removesEnvelopeParts"
+          :icon="icons.belowThreshold"
+          :description="
+            envelopeImpactText('usageCurrentRemovesParts', envelopeImpacts)
+          "
+          color="warning"
+          variant="soft"
+          data-testid="account-usage-envelopes"
+        />
         <AppFormField
           :label="t('accounts.fields.institution')"
           :hint="t('common.optional')"

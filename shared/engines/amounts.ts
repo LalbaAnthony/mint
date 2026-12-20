@@ -22,6 +22,19 @@ export function divideRoundHalfUp(
   return remainder * 2 >= denominator ? quotient + 1 : quotient
 }
 
+export function divideRoundUp(numerator: number, denominator: number): number {
+  assertSafeInteger(numerator, 'numerator')
+  assertSafeInteger(denominator, 'denominator')
+  if (numerator < 0 || denominator <= 0) {
+    throw new RangeError(
+      'divideRoundUp expects numerator >= 0 and denominator > 0',
+    )
+  }
+  const remainder = numerator % denominator
+  const quotient = (numerator - remainder) / denominator
+  return remainder === 0 ? quotient : quotient + 1
+}
+
 export function spreadEvenly(totalCents: number, parts: number): number[] {
   assertSafeInteger(totalCents, 'totalCents')
   assertSafeInteger(parts, 'parts')

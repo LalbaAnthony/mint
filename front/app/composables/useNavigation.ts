@@ -13,6 +13,7 @@ const navigationPaths: Record<NavigationEntryId, string> = {
   schedules: '/schedules',
   subscriptions: '/subscriptions',
   budgets: '/budgets',
+  envelopes: '/envelopes',
   import: '/import',
   rules: '/rules',
   profile: '/profile',
@@ -44,6 +45,7 @@ export function useNavigation() {
     createEntry('schedules'),
     createEntry('subscriptions'),
     createEntry('budgets'),
+    createEntry('envelopes'),
   ])
 
   const toolEntries = computed(() => [

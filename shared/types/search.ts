@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import type {
   searchBudgetSchema,
+  searchEnvelopeSchema,
   searchOperationsSchema,
   searchQuerySchema,
   searchResponseSchema,
@@ -9,6 +10,8 @@ import type {
 export type SearchQuery = z.infer<typeof searchQuerySchema>
 
 export type SearchBudget = z.infer<typeof searchBudgetSchema>
+
+export type SearchEnvelope = z.infer<typeof searchEnvelopeSchema>
 
 export type SearchOperations = z.infer<typeof searchOperationsSchema>
 

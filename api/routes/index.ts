@@ -62,6 +62,14 @@ import {
   setBudgetMonthAmountRoute,
   updateBudgetRoute,
 } from './budgets.js'
+import {
+  archiveEnvelopeRoute,
+  createEnvelopeRoute,
+  deleteEnvelopeRoute,
+  listEnvelopesRoute,
+  restoreEnvelopeRoute,
+  updateEnvelopeRoute,
+} from './envelopes.js'
 import { balanceCurveRoute, calendarMonthRoute } from './forecast.js'
 import {
   breakdownRoute,
@@ -252,6 +260,12 @@ export const apiRoutes: ApiRoute[] = [
   deleteBudgetRoute,
   setBudgetMonthAmountRoute,
   removeBudgetMonthAmountRoute,
+  listEnvelopesRoute,
+  createEnvelopeRoute,
+  updateEnvelopeRoute,
+  archiveEnvelopeRoute,
+  restoreEnvelopeRoute,
+  deleteEnvelopeRoute,
   balanceCurveRoute,
   calendarMonthRoute,
   listRulesRoute,

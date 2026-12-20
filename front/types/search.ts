@@ -2,17 +2,19 @@ import type { CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
 import type { Account } from '@mint/shared/types/accounts'
 import type { Operation } from '@mint/shared/types/operations'
 import type { Schedule } from '@mint/shared/types/schedules'
-import type { SearchBudget } from '@mint/shared/types/search'
+import type { SearchBudget, SearchEnvelope } from '@mint/shared/types/search'
 import type { AccountIconProps } from './components'
 import type { MoneyVariant } from './referentials'
 
-export type SearchSection = 'accounts' | 'operations' | 'schedules' | 'budgets'
+export type SearchSection =
+  'accounts' | 'operations' | 'schedules' | 'budgets' | 'envelopes'
 
 export type SearchTarget =
   | { kind: 'account'; account: Account }
   | { kind: 'operation'; operation: Operation }
   | { kind: 'schedule'; schedule: Schedule }
   | { kind: 'budget'; budget: SearchBudget }
+  | { kind: 'envelope'; envelope: SearchEnvelope }
 
 export interface SearchPreviewItem extends CommandPaletteItem {
   amount?: SearchPreviewAmount
@@ -56,4 +58,8 @@ export interface SearchBudgetRowProps {
 export interface SearchSectionCardProps {
   section: SearchSection
   total: number
+}
+
+export interface SearchEnvelopeRowProps {
+  result: SearchEnvelope
 }

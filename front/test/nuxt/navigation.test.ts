@@ -39,6 +39,7 @@ describe('useNavigation', () => {
       '/schedules',
       '/subscriptions',
       '/budgets',
+      '/envelopes',
       '/import',
       '/rules',
       '/profile',

@@ -203,6 +203,55 @@ test('BUD-01, BUD-06, BUD-08: create a budget and see its consumption and the to
   guard.assertClean()
 })
 
+test('ENL-01, ENL-03, ENL-06, ENL-09: reserve money on a savings account for a project and see it on the dashboard', async ({
+  page,
+}) => {
+  const guard = guardPage(page)
+  const account = `Livret enveloppes ${Date.now()}`
+  const label = `Voiture e2e ${Date.now()}`
+  await page.goto('/accounts')
+  await page.getByTestId('accounts-add').click()
+  const accountForm = page.getByTestId('account-form')
+  await expect(accountForm).toBeVisible()
+  await page.getByTestId('account-name-input').fill(account)
+  await choose(page, 'account-usage', 'Épargne')
+  await page.getByTestId('account-initial-balance').fill('2000')
+  await page.getByTestId('account-submit').click()
+  await expect(accountForm).toBeHidden()
+
+  await page.goto('/envelopes')
+  await page.getByTestId('envelopes-add').click()
+  const form = page.getByTestId('envelope-form')
+  await expect(form).toBeVisible()
+  await page.getByTestId('envelope-label').fill(label)
+  await page.getByTestId('envelope-target').fill('1500')
+  await page.getByTestId('envelope-part-add').click()
+  await choose(page, 'envelope-part-account', account)
+  await expect(form.getByText(`Disponible : ${euros(200_000)}`)).toBeVisible()
+  await page.getByTestId('envelope-part-amount').fill('2500')
+  await expect(
+    form.getByText(`Dépasse le disponible de ${euros(50_000)}`),
+  ).toBeVisible()
+  await page.getByTestId('envelope-part-amount').fill('600')
+  await page.getByTestId('envelope-submit').click()
+  await expect(form).toBeHidden()
+
+  const row = page
+    .getByTestId('envelopes-list')
+    .getByRole('row')
+    .filter({ hasText: label })
+  await expect(row.getByTestId('envelope-reserved')).toHaveText(
+    `${euros(60_000)} sur ${euros(150_000)}`,
+  )
+  await expect(row.getByTestId('envelope-remaining')).toHaveText(euros(90_000))
+
+  await page.goto('/')
+  await expect(
+    page.getByTestId('dashboard-envelopes').getByText(label),
+  ).toBeVisible()
+  guard.assertClean()
+})
+
 test('CAL-01 to CAL-03, DSH-01, ADR 0042: read the day in the calendar and the balance curve, then open a curve day in the calendar', async ({
   page,
 }) => {

@@ -128,6 +128,8 @@ describe('createMigrator', () => {
       'categories',
       'categorization_rules',
       'email_change_tokens',
+      'envelope_parts',
+      'envelopes',
       'import_batches',
       'import_mappings',
       'import_rows',

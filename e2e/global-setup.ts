@@ -50,7 +50,7 @@ async function seedAdministrator(): Promise<void> {
         await hash(administratorPassword, { type: argon2id }),
       ],
     )
-    for (const table of ['transactions', 'schedules', 'budgets']) {
+    for (const table of ['transactions', 'schedules', 'budgets', 'envelopes']) {
       await client.query(
         `DELETE FROM ${table}
          WHERE user_id = (SELECT id FROM users WHERE email = $1)`,

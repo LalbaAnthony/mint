@@ -7,7 +7,12 @@ import {
   paymentMethodListResponseSchema,
   paymentMethodSchema,
 } from '@mint/shared/schemas/payment-methods'
+import {
+  envelopeListResponseSchema,
+  isEnvelopeAccountUsage,
+} from '@mint/shared/schemas/envelopes'
 import type { Account, AccountOverview } from '@mint/shared/types/accounts'
+import type { EnvelopeImpact } from '~~/types/envelopes'
 import type { UsageCounts } from '@mint/shared/types/operations'
 import type { PaymentMethod } from '@mint/shared/types/payment-methods'
 import type { AccountAction, PaymentMethodAction } from '~~/types/referentials'
@@ -20,6 +25,7 @@ const { loadUsage, accountNotice, paymentMethodNotice } = useUsageNotice()
 
 const overview = ref<AccountOverview | null>(null)
 const paymentMethods = ref<PaymentMethod[]>([])
+const envelopeImpactText = useEnvelopeImpactText()
 const reordering = ref(false)
 const expandedIds = ref<string[]>([])
 const busy = ref(false)
@@ -49,6 +55,14 @@ async function fetchAccounts(): Promise<void> {
   paymentMethods.value = loadedPaymentMethods
 }
 
+async function loadImpacts(account: Account): Promise<EnvelopeImpact[]> {
+  if (account.archivedAt !== null || !isEnvelopeAccountUsage(account.usage)) {
+    return []
+  }
+  const envelopes = await apiGet('/envelopes', envelopeListResponseSchema)
+  return accountEnvelopeImpacts(envelopes, account.id)
+}
+
 function load(): Promise<void> {
   return loadState.run(fetchAccounts, 'background')
 }
@@ -74,9 +88,20 @@ function toggle(accountId: string): void {
 const accountFormOpen = ref(false)
 const editedAccount = ref<Account | null>(null)
 
-function openAccountForm(account: Account | null): void {
+const formImpacts = ref<EnvelopeImpact[]>([])
+
+async function openAccountForm(account: Account | null): Promise<void> {
   editedAccount.value = account
+  formImpacts.value = []
   accountFormOpen.value = true
+  if (account === null) {
+    return
+  }
+  try {
+    formImpacts.value = await loadImpacts(account)
+  } catch (error) {
+    notifyFailure(error)
+  }
 }
 
 async function refreshDefaultAccount(): Promise<void> {
@@ -148,18 +173,28 @@ const accountDeletion = computed(() => {
     return { blocked: true, description: '' }
   }
   const count = methodCount(account)
-  return accountNotice(
-    accountUsage.value,
-    account.name,
+  const effect = [
     t('accounts.deleteEffect', { name: account.name, n: count }, count),
-  )
+    envelopeImpactText('envelopePartsRemoved', deletionImpacts.value),
+  ]
+    .filter((sentence) => sentence !== '')
+    .join(' ')
+  return accountNotice(accountUsage.value, account.name, effect)
 })
+
+const deletionImpacts = ref<EnvelopeImpact[]>([])
 
 async function askAccountDeletion(account: Account): Promise<void> {
   accountUsage.value = null
+  deletionImpacts.value = []
   accountToDelete.value = account
   try {
-    accountUsage.value = await loadUsage(`/accounts/${account.id}`)
+    const [usage, impacts] = await Promise.all([
+      loadUsage(`/accounts/${account.id}`),
+      loadImpacts(account),
+    ])
+    deletionImpacts.value = impacts
+    accountUsage.value = usage
   } catch (error) {
     notifyFailure(error)
   }
@@ -176,6 +211,63 @@ function deleteAccount(): Promise<void> {
     notify(t('accounts.deleted', { name: account.name }))
     await refreshDefaultAccount()
   })
+}
+
+function archiveAccount(account: Account): Promise<void> {
+  return run(async () => {
+    const count = activeMethodCount(account)
+    await apiCall('POST', `/accounts/${account.id}/archive`, accountSchema)
+    accountToArchive.value = null
+    notify(
+      t('accounts.archivedNotice', { name: account.name, n: count }, count),
+    )
+    await refreshDefaultAccount()
+  })
+}
+
+const accountToArchive = ref<Account | null>(null)
+const archiveImpacts = ref<EnvelopeImpact[]>([])
+
+async function askAccountArchive(account: Account): Promise<void> {
+  let impacts: EnvelopeImpact[]
+  try {
+    impacts = await loadImpacts(account)
+  } catch (error) {
+    notifyFailure(error)
+    return
+  }
+  if (impacts.length === 0) {
+    await archiveAccount(account)
+    return
+  }
+  archiveImpacts.value = impacts
+  accountToArchive.value = account
+}
+
+const archiveAccountOpen = computed({
+  get: () => accountToArchive.value !== null,
+  set: (open) => {
+    if (!open) {
+      accountToArchive.value = null
+    }
+  },
+})
+
+const accountArchiving = computed(() => {
+  const account = accountToArchive.value
+  if (account === null) {
+    return ''
+  }
+  const count = activeMethodCount(account)
+  return [
+    t('accounts.archiveEffect', { name: account.name, n: count }, count),
+    envelopeImpactText('envelopePartsRemoved', archiveImpacts.value),
+  ].join(' ')
+})
+
+function confirmAccountArchive(): Promise<void> {
+  const account = accountToArchive.value
+  return account === null ? Promise.resolve() : archiveAccount(account)
 }
 
 const statementAccount = ref<Account | null>(null)
@@ -211,8 +303,7 @@ const valuationsOpen = computed({
 function onAccountAction({ kind, account }: AccountAction): Promise<void> {
   switch (kind) {
     case 'edit':
-      openAccountForm(account)
-      return Promise.resolve()
+      return openAccountForm(account)
     case 'addPaymentMethod':
       openPaymentMethodForm(null, account.id)
       return Promise.resolve()
@@ -228,14 +319,7 @@ function onAccountAction({ kind, account }: AccountAction): Promise<void> {
     case 'delete':
       return askAccountDeletion(account)
     case 'archive':
-      return run(async () => {
-        const count = activeMethodCount(account)
-        await apiCall('POST', `/accounts/${account.id}/archive`, accountSchema)
-        notify(
-          t('accounts.archivedNotice', { name: account.name, n: count }, count),
-        )
-        await refreshDefaultAccount()
-      })
+      return askAccountArchive(account)
     case 'restore':
       return run(async () => {
         await apiCall('POST', `/accounts/${account.id}/restore`, accountSchema)
@@ -512,6 +596,7 @@ const accountRows = useRememberedRows(
     <AccountFormModal
       v-model:open="accountFormOpen"
       :account="editedAccount"
+      :envelope-impacts="formImpacts"
       @saved="accountSaved"
     />
     <StatementsModal
@@ -536,6 +621,15 @@ const accountRows = useRememberedRows(
       :account-id="paymentMethodAccountId"
       :accounts="activeAccounts"
       @saved="paymentMethodSaved"
+    />
+
+    <ConfirmModal
+      v-model:open="archiveAccountOpen"
+      :title="t('accounts.archiveTitle')"
+      :description="accountArchiving"
+      :confirm-label="t('common.archive')"
+      :pending="busy"
+      @confirm="confirmAccountArchive"
     />
 
     <ConfirmModal

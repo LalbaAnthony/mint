@@ -81,6 +81,7 @@ describe('AppBottomBar (CHG-52)', () => {
       'Échéances',
       'Abonnements',
       'Budgets',
+      'Enveloppes',
       'Import',
       'Règles',
       'Profil et préférences',

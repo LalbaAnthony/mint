@@ -3,6 +3,10 @@ import { accountUsages } from '@mint/shared/schemas/accounts'
 import type { Account, AccountOverview } from '@mint/shared/types/accounts'
 import type { Category } from '@mint/shared/types/categories'
 import type {
+  EnvelopeLine,
+  EnvelopeListResponse,
+} from '@mint/shared/types/envelopes'
+import type {
   BudgetMonthLine,
   BudgetMonthResponse,
 } from '@mint/shared/types/budgets'
@@ -24,6 +28,7 @@ export const ids = {
   transferGroup: '00000000-0000-4000-8000-0000000000e1',
   schedule: '00000000-0000-4000-8000-0000000000f1',
   budget: '00000000-0000-4000-8000-0000000000f2',
+  envelope: '00000000-0000-4000-8000-0000000000f4',
   holidays: '00000000-0000-4000-8000-0000000000a7',
 }
 
@@ -283,6 +288,84 @@ export function budgetMonth(
       },
     ),
     inactive: [],
+  }
+}
+
+export function envelopeLine(
+  reservedCents: number,
+  overrides: Partial<EnvelopeLine['envelope']> = {},
+  status: Partial<EnvelopeLine['status']> = {},
+): EnvelopeLine {
+  const targetCents = overrides.targetCents ?? 1_500_000
+  const remainingCents = Math.max(0, targetCents - reservedCents)
+  return {
+    envelope: {
+      id: ids.envelope,
+      label: 'Voiture',
+      targetCents,
+      targetDate: '2027-06-20',
+      note: null,
+      parts:
+        reservedCents === 0
+          ? []
+          : [{ accountId: ids.livret, amountCents: reservedCents }],
+      archivedAt: null,
+      createdAt: '2026-11-01T10:00:00.000Z',
+      ...overrides,
+    },
+    status: {
+      reservedCents,
+      remainingCents,
+      excessCents: Math.max(0, reservedCents - targetCents),
+      reached: reservedCents >= targetCents,
+      overdue: false,
+      months: reservedCents >= targetCents ? null : 8,
+      monthlyEffortCents:
+        reservedCents >= targetCents ? null : Math.ceil(remainingCents / 8),
+      ...status,
+    },
+  }
+}
+
+export function envelopeList(
+  lines: EnvelopeLine[],
+  overrides: Partial<EnvelopeListResponse> = {},
+): EnvelopeListResponse {
+  return {
+    today: '2026-11-11',
+    lines,
+    totals: lines.reduce(
+      (totals, { envelope, status }) => ({
+        targetCents: totals.targetCents + envelope.targetCents,
+        reservedCents: totals.reservedCents + status.reservedCents,
+        remainingCents: totals.remainingCents + status.remainingCents,
+        monthlyEffortCents:
+          totals.monthlyEffortCents + (status.monthlyEffortCents ?? 0),
+      }),
+      {
+        targetCents: 0,
+        reservedCents: 0,
+        remainingCents: 0,
+        monthlyEffortCents: 0,
+      },
+    ),
+    archived: [],
+    accounts: [
+      {
+        accountId: ids.livret,
+        usage: 'savings',
+        currentBalanceCents: 1_200_000,
+        reservedCents: lines.reduce(
+          (total, { envelope }) =>
+            total +
+            envelope.parts
+              .filter((part) => part.accountId === ids.livret)
+              .reduce((sum, part) => sum + part.amountCents, 0),
+          0,
+        ),
+      },
+    ],
+    ...overrides,
   }
 }
 

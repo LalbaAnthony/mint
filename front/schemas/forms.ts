@@ -283,6 +283,21 @@ export function budgetFormSchema(locale: string) {
   })
 }
 
+export function envelopeFormSchema(locale: string) {
+  return z.object({
+    label: labelSchema,
+    target: positiveAmountInputSchema(locale),
+    targetDate: optionalDateInputSchema,
+    note: noteInputSchema,
+    parts: z.array(
+      z.object({
+        accountId: requiredChoiceSchema,
+        amount: positiveAmountInputSchema(locale),
+      }),
+    ),
+  })
+}
+
 export function budgetMonthAmountFormSchema(locale: string) {
   return z.object({
     amount: amountInputSchema(locale).refine((cents) => cents >= 0, {

@@ -7,6 +7,8 @@ import type {
   BudgetCategoryModel,
   BudgetModel,
   BudgetMonthOverrideModel,
+  EnvelopeModel,
+  EnvelopePartModel,
   ImportBatchModel,
   ImportMappingModel,
   InterestRateModel,
@@ -39,6 +41,7 @@ export type CsvTableKey =
   | 'operations'
   | 'schedules'
   | 'budgets'
+  | 'envelopes'
   | 'categories'
   | 'tags'
   | 'rules'
@@ -76,6 +79,8 @@ export type ExportUserData = {
   budgets: BudgetModel[]
   budgetCategories: BudgetCategoryModel[]
   budgetMonthOverrides: BudgetMonthOverrideModel[]
+  envelopes: EnvelopeModel[]
+  envelopeParts: EnvelopePartModel[]
   rules: CategorizationRuleModel[]
   importMappings: ImportMappingModel[]
   imports: ImportBatchModel[]

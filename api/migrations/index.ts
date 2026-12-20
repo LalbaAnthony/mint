@@ -31,6 +31,7 @@ import * as enableUnaccent from './0029-enable-unaccent.js'
 import * as addAccountIcon from './0030-add-account-icon.js'
 import * as addAccountOnlineAccessUrl from './0031-add-account-online-access-url.js'
 import * as renameToBudgets from './0032-rename-to-budgets.js'
+import * as createProjectEnvelopes from './0033-create-envelopes.js'
 
 export const migrations: Migration[] = [
   { name: '0001-enable-citext', ...enableCitext },
@@ -71,4 +72,5 @@ export const migrations: Migration[] = [
     ...addAccountOnlineAccessUrl,
   },
   { name: '0032-rename-to-budgets', ...renameToBudgets },
+  { name: '0033-create-envelopes', ...createProjectEnvelopes },
 ]

@@ -13,6 +13,7 @@ const cacheablePaths = [
   /^\/calendar\/\d{4}-\d{2}-01$/,
   /^\/schedules$/,
   /^\/operations$/,
+  /^\/envelopes$/,
 ]
 
 export function isOfflineCacheable(path: string): boolean {

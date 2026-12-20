@@ -23,6 +23,7 @@ Les moteurs de calcul vivent dans `shared/engines/`. Ce sont des fonctions pures
 | `reconciliation.ts` | occurrences candidates et score                                      | RAP-01, RAP-02                 |
 | `interest.ts`       | capitalisations, intérêts estimés, solde hors intérêts capitalisés   | LIV-02 à LIV-05                |
 | `notifications.ts`  | fenêtre de solde bas, épisodes, rappels dus, liens des notifications | NOTIF-01, NOTIF-02, NOTIF-04   |
+| `envelopes.ts`      | réservé, reste, excédent, mois et effort mensuel, contrôle des parts | ENL-02 à ENL-06                |
 
 Tous les montants sont des entiers en centimes. Un débit est négatif, un crédit positif.
 
@@ -203,6 +204,16 @@ Intérêts acquis : quinzaines terminées ou jours écoulés de la période en c
 - Paiements manuels à venir (DSH-04), calculés à chaque lecture du bandeau et non par la tâche : même périmètre que le rappel, comptes archivés exclus. Le bandeau compte les occurrences de date effective comprise entre aujourd'hui et aujourd'hui + N : celle du jour quel que soit son état, sauf sautée ; les suivantes si elles sont en attente ; jamais une occurrence rapprochée d'une opération réelle. La prochaine est la plus proche, puis celle du plus petit identifiant de compte ; son compte est la source pour un transfert. US-14 : paiement manuel le 10 décembre avec N = 2, compté du 8 au 10.
 - Plafond (LIV-02) : une notification par occurrence prévue dont le dépassement (section 12) est positif dans l'horizon, et une par jour où le solde réel hors intérêts capitalisés dépasse le plafond.
 
-## 14. Tests
+## 14. Enveloppes
 
-Les tests des moteurs tournent dans le projet Vitest `shared`, sans base de données. `shared/engines/user-stories.test.ts` transcrit US-06, US-07, US-08, US-10, US-11 et US-12 avec leurs valeurs chiffrées ; chaque module a ses tests unitaires. `npm run test:coverage` échoue sous 90 % de couverture (instructions, branches, fonctions, lignes) sur `shared/engines/` (NF-QUA-02). Sur un jeu de 20 comptes, 200 échéances, 10 budgets et 10 000 opérations, la prévision sur 12 mois prend environ 75 ms sur un poste de développement (NF-PERF-02 : 500 ms).
+Suivi seul (ADR 0049) : aucune règle des sections 5 à 13 ne lit les enveloppes.
+
+- Réservé = somme des parts de l'enveloppe ; une enveloppe archivée n'a pas de part.
+- Reste = max(0, objectif − réservé) ; excédent = max(0, réservé − objectif) ; objectif atteint quand réservé ≥ objectif. Totaux de la vue : sommes, sur les enveloppes actives, de l'objectif, du réservé, du reste et de l'effort mensuel ; un excédent ne réduit pas le total du reste.
+- Nombre de mois, avec A = aujourd'hui et C = date cible : (mois de C − mois de A − 1) + 1 si le jour de A est entre 1 et 14 + 1 si le jour de C est 15 ou plus. US-21 : le 11 novembre 2026 pour le 20 juin 2027, 6 + 1 + 1 = 8 mois ; pour le 10 juin 2027, 7 mois ; le 20 décembre 2026 pour le 10 janvier 2027, 0 mois.
+- Effort mensuel, pour une enveloppe non atteinte dont la date cible est aujourd'hui ou plus tard : reste divisé par le nombre de mois, arrondi au centime supérieur, ou tout le reste à 0 mois ; 10 000 € sur 7 mois donnent 1 428,58 €. Aucun effort sans date cible, objectif atteint, ou date cible passée (« Date dépassée »).
+- Disponible d'un compte pour une enveloppe E = solde actuel du compte − parts des autres enveloppes actives sur ce compte. Solde actuel : solde calculé du jour (section 5) ou solde de référence d'un placement. Une enveloppe s'enregistre seulement si chacune de ses parts est inférieure ou égale au disponible de son compte, vérifié sur toutes ses parts à chaque enregistrement (ENL-03).
+
+## 15. Tests
+
+Les tests des moteurs tournent dans le projet Vitest `shared`, sans base de données. `shared/engines/user-stories.test.ts` transcrit US-06, US-07, US-08, US-10, US-11, US-12 et US-21 avec leurs valeurs chiffrées ; chaque module a ses tests unitaires. `npm run test:coverage` échoue sous 90 % de couverture (instructions, branches, fonctions, lignes) sur `shared/engines/` (NF-QUA-02). Sur un jeu de 20 comptes, 200 échéances, 10 budgets et 10 000 opérations, la prévision sur 12 mois prend environ 75 ms sur un poste de développement (NF-PERF-02 : 500 ms).

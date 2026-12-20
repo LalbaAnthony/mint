@@ -1,6 +1,6 @@
 # Mint
 
-Application web progressive de gestion de finances personnelles : comptes et placements, échéances, budgets, solde prévisionnel jour par jour, import bancaire et rapprochement. Front Nuxt, API Express, PostgreSQL, dans un seul dépôt en npm workspaces (`front/`, `api/`, `shared/`).
+Application web progressive de gestion de finances personnelles : comptes et placements, échéances, budgets, enveloppes de projet, solde prévisionnel jour par jour, import bancaire et rapprochement. Front Nuxt, API Express, PostgreSQL, dans un seul dépôt en npm workspaces (`front/`, `api/`, `shared/`).
 
 ## Prérequis
 

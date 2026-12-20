@@ -4,6 +4,7 @@ import type { Account } from '@mint/shared/types/accounts'
 import type { Schedule } from '@mint/shared/types/schedules'
 import type {
   SearchBudget,
+  SearchEnvelope,
   SearchOperations,
   SearchQuery,
   SearchResponse,
@@ -14,6 +15,7 @@ import { loadSavingsSummaries } from '../accounts/savings.js'
 import { loadStatementGaps } from '../accounts/statements.js'
 import { parisDate } from '../clock.js'
 import { budgetMonth } from '../budgets/budgets.js'
+import { envelopeList } from '../envelopes/envelopes.js'
 import { escapeLike } from '../operations/list.js'
 import { toOperations } from '../operations/operations.js'
 import { loadAccountBalances } from '../planning/usage.js'
@@ -124,6 +126,24 @@ function matchingBudgetIds(
              AND link.category_id IN (${matchingCategoryIds})
          )
          OR ${amountMatches('budget.monthly_amount_cents')}
+       )`,
+    terms,
+  )
+}
+
+function matchingEnvelopeIds(
+  data: DataAccess,
+  terms: SearchTerms,
+): Promise<string[]> {
+  return selectIds(
+    data,
+    `SELECT envelope.id
+     FROM envelopes envelope
+     WHERE envelope.user_id = :userId
+       AND (
+         ${matches('envelope.label')}
+         OR ${matches('envelope.note')}
+         OR ${amountMatches('envelope.target_cents')}
        )`,
     terms,
   )
@@ -246,6 +266,27 @@ async function budgetResults(
   ]
 }
 
+async function envelopeResults(
+  app: AppDependencies,
+  userId: string,
+  ids: readonly string[],
+  today: string,
+): Promise<SearchEnvelope[]> {
+  if (ids.length === 0) {
+    return []
+  }
+  const wanted = new Set(ids)
+  const list = await envelopeList(app, userId, today)
+  return [
+    ...list.lines
+      .filter((line) => wanted.has(line.envelope.id))
+      .map((line) => ({ envelope: line.envelope, status: line.status })),
+    ...list.archived
+      .filter((envelope) => wanted.has(envelope.id))
+      .map((envelope) => ({ envelope, status: null })),
+  ]
+}
+
 export async function globalSearch(
   app: AppDependencies,
   user: UserModel,
@@ -257,19 +298,22 @@ export async function globalSearch(
     amountCents: query.amountCents ?? null,
   }
   const today = parisDate(app.clock.now())
-  const [accountIds, scheduleIds, budgetIds, operations] = await Promise.all([
-    matchingAccountIds(app, terms),
-    matchingScheduleIds(app, terms),
-    matchingBudgetIds(app, terms),
-    searchOperations(app, terms, {
-      offset: query.operationsOffset,
-      limit: query.operationsLimit,
-    }),
-  ])
+  const [accountIds, scheduleIds, budgetIds, envelopeIds, operations] =
+    await Promise.all([
+      matchingAccountIds(app, terms),
+      matchingScheduleIds(app, terms),
+      matchingBudgetIds(app, terms),
+      matchingEnvelopeIds(app, terms),
+      searchOperations(app, terms, {
+        offset: query.operationsOffset,
+        limit: query.operationsLimit,
+      }),
+    ])
   return {
     accounts: await accountResults(app, user.id, accountIds, today),
     operations,
     schedules: await scheduleResults(app, user, scheduleIds, today),
     budgets: await budgetResults(app, user.id, budgetIds, today),
+    envelopes: await envelopeResults(app, user.id, envelopeIds, today),
   }
 }

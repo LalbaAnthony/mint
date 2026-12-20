@@ -15,6 +15,7 @@ import {
 } from '../tests/engine-fixtures.js'
 import type { AccountForecast, Forecast } from '../types/forecast.js'
 import { isoWeekday } from './dates.js'
+import { envelopeStatus, exceedingEnvelopeParts } from './envelopes.js'
 import { monthlyEquivalentCents, periodicAmount } from './equivalents.js'
 import { planExecutions } from './execution.js'
 import { computeForecast } from './forecast.js'
@@ -443,5 +444,67 @@ describe('US-15 - savings cap (LIV-01, LIV-02)', () => {
     expect(
       lepFlow(lepForecast(10_000), '2026-12-06')?.capExcessCents,
     ).toBeNull()
+  })
+})
+
+describe('US-21 - preparing the purchase of a car (ENL-02 to ENL-05)', () => {
+  const balances = new Map([
+    ['livret-a', 1_200_000],
+    ['ldds', 250_000],
+  ])
+  const car = {
+    id: 'car',
+    label: 'Voiture',
+    targetCents: 1_500_000,
+    targetDate: '2027-06-20',
+    parts: [
+      { accountId: 'livret-a', amountCents: 300_000 },
+      { accountId: 'ldds', amountCents: 200_000 },
+    ],
+  }
+
+  it('shows 5 000 EUR reserved, 10 000 EUR to gather and 1 250.00 EUR per month over 8 months', () => {
+    expect(envelopeStatus(car, today)).toMatchObject({
+      reservedCents: 500_000,
+      remainingCents: 1_000_000,
+      months: 8,
+      monthlyEffortCents: 125_000,
+    })
+  })
+
+  it('asks 1 428.58 EUR per month over 7 months for a target on 10 June 2027', () => {
+    expect(
+      envelopeStatus({ ...car, targetDate: '2027-06-10' }, today),
+    ).toMatchObject({ months: 7, monthlyEffortCents: 142_858 })
+  })
+
+  it('refuses a LDDS part of 2 600 EUR', () => {
+    expect(
+      exceedingEnvelopeParts(
+        [
+          { accountId: 'livret-a', amountCents: 300_000 },
+          { accountId: 'ldds', amountCents: 260_000 },
+        ],
+        balances,
+        [],
+      ),
+    ).toEqual([{ index: 1, availableCents: 250_000 }])
+  })
+
+  it('refuses a television part of 600 EUR on the LDDS and accepts 500 EUR', () => {
+    expect(
+      exceedingEnvelopeParts(
+        [{ accountId: 'ldds', amountCents: 60_000 }],
+        balances,
+        car.parts,
+      ),
+    ).toEqual([{ index: 0, availableCents: 50_000 }])
+    expect(
+      exceedingEnvelopeParts(
+        [{ accountId: 'ldds', amountCents: 50_000 }],
+        balances,
+        car.parts,
+      ),
+    ).toEqual([])
   })
 })

@@ -38,5 +38,6 @@ export function searchRowCount(response: SearchResponse | null): number {
     : response.accounts.length +
         response.operations.items.length +
         response.schedules.length +
-        response.budgets.length
+        response.budgets.length +
+        response.envelopes.length
 }

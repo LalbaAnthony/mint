@@ -82,7 +82,8 @@ const hasResults = computed(
     (result.value.accounts.length > 0 ||
       result.value.operations.total > 0 ||
       result.value.schedules.length > 0 ||
-      result.value.budgets.length > 0),
+      result.value.budgets.length > 0 ||
+      result.value.envelopes.length > 0),
 )
 
 const searchForm = useTemplateRef<HTMLElement>('searchForm')
@@ -237,6 +238,17 @@ const skeletonRows = useRememberedCount('search', state, () =>
             <SearchBudgetRow
               v-for="line in result.budgets"
               :key="line.budget.id"
+              :result="line"
+            />
+          </SearchSectionCard>
+          <SearchSectionCard
+            v-if="result.envelopes.length > 0"
+            section="envelopes"
+            :total="result.envelopes.length"
+          >
+            <SearchEnvelopeRow
+              v-for="line in result.envelopes"
+              :key="line.envelope.id"
               :result="line"
             />
           </SearchSectionCard>

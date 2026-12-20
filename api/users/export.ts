@@ -18,7 +18,7 @@ import type {
   TagModel,
   UserModel,
 } from '../types/models.js'
-import { renderCsv } from './csv-export.js'
+import { formatCents, renderCsv } from './csv-export.js'
 import { exportLabels } from './export-labels.js'
 
 export const exportFormatVersion = 1
@@ -56,6 +56,8 @@ async function loadUserData(
     scheduleTags,
     budgets,
     budgetCategories,
+    envelopes,
+    envelopeParts,
     rules,
     importMappings,
     imports,
@@ -86,6 +88,8 @@ async function loadUserData(
     app.models.ScheduleTag.findAll({ where }),
     app.models.Budget.findAll({ where, order }),
     app.models.BudgetCategory.findAll({ where }),
+    app.models.Envelope.findAll({ where, order }),
+    app.models.EnvelopePart.findAll({ where, order }),
     app.models.CategorizationRule.findAll({
       where,
       order: [['priority', 'ASC'], ...order],
@@ -141,6 +145,8 @@ async function loadUserData(
     budgets,
     budgetCategories,
     budgetMonthOverrides,
+    envelopes,
+    envelopeParts,
     rules,
     importMappings,
     imports,
@@ -233,6 +239,14 @@ function exportDocument(
     budgetMonthOverrides: data.budgetMonthOverrides.map((row) =>
       row.get({ plain: true }),
     ),
+    envelopes: data.envelopes.map((row) => {
+      const { userId: _userId, ...envelope } = row.get({ plain: true })
+      return envelope
+    }),
+    envelopeParts: data.envelopeParts.map((row) => {
+      const { userId: _userId, ...part } = row.get({ plain: true })
+      return part
+    }),
     rules: data.rules.map((row) => {
       const { userId: _userId, ...rule } = row.get({ plain: true })
       return rule
@@ -326,6 +340,16 @@ function csvTables(data: ExportUserData): Record<CsvTableKey, CsvCell[][]> {
   const accountNames = namesById<AccountModel>(
     data.accounts,
     (account) => account.name,
+  )
+  const accountRank = new Map(
+    [...data.accounts]
+      .sort(
+        (left, right) =>
+          left.sortOrder - right.sortOrder ||
+          left.createdAt.getTime() - right.createdAt.getTime() ||
+          left.id.localeCompare(right.id),
+      )
+      .map((account, index) => [account.id, index]),
   )
   const methodNames = namesById<PaymentMethodModel>(
     data.paymentMethods,
@@ -433,6 +457,29 @@ function csvTables(data: ExportUserData): Record<CsvTableKey, CsvCell[][]> {
       budget.carryOver,
       budget.active,
     ]),
+    envelopes: data.envelopes.map((envelope) => {
+      const parts = data.envelopeParts
+        .filter((part) => part.envelopeId === envelope.id)
+        .sort(
+          (left, right) =>
+            (accountRank.get(left.accountId) ?? 0) -
+            (accountRank.get(right.accountId) ?? 0),
+        )
+      return [
+        envelope.label,
+        money(envelope.targetCents),
+        envelope.targetDate,
+        money(parts.reduce((total, part) => total + part.amountCents, 0)),
+        parts
+          .map(
+            (part) =>
+              `${accountNames.get(part.accountId) ?? ''} (${formatCents(part.amountCents)})`,
+          )
+          .join(', '),
+        envelope.note,
+        envelope.archivedAt !== null,
+      ]
+    }),
     categories: data.categories.map((category) => [
       category.name,
       lookup(categoryNames, category.parentId),
@@ -473,6 +520,7 @@ export const csvTableOrder: readonly CsvTableKey[] = [
   'operations',
   'schedules',
   'budgets',
+  'envelopes',
   'categories',
   'tags',
   'rules',

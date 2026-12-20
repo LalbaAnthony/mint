@@ -13,6 +13,8 @@ import type {
   BudgetCategoryModel,
   BudgetModel,
   BudgetMonthOverrideModel,
+  EnvelopeModel,
+  EnvelopePartModel,
   InvitationModel,
   Models,
   PasswordResetTokenModel,
@@ -430,6 +432,46 @@ export function createModels(sequelize: Sequelize): Models {
     options('budget_month_overrides'),
   )
 
+  const Envelope = sequelize.define<EnvelopeModel>(
+    'Envelope',
+    {
+      id: primaryKey,
+      userId: { type: DataTypes.UUID, allowNull: false },
+      label: { type: DataTypes.TEXT, allowNull: false },
+      targetCents: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        get(this: EnvelopeModel) {
+          return Number(this.getDataValue('targetCents'))
+        },
+      },
+      targetDate: { type: DataTypes.DATEONLY, allowNull: true },
+      note: { type: DataTypes.TEXT, allowNull: true },
+      archivedAt: { type: DataTypes.DATE, allowNull: true },
+      ...timestamps,
+    },
+    options('envelopes'),
+  )
+
+  const EnvelopePart = sequelize.define<EnvelopePartModel>(
+    'EnvelopePart',
+    {
+      id: primaryKey,
+      userId: { type: DataTypes.UUID, allowNull: false },
+      envelopeId: { type: DataTypes.UUID, allowNull: false },
+      accountId: { type: DataTypes.UUID, allowNull: false },
+      amountCents: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        get(this: EnvelopePartModel) {
+          return Number(this.getDataValue('amountCents'))
+        },
+      },
+      ...timestamps,
+    },
+    options('envelope_parts'),
+  )
+
   const bigintCents = <T extends Model>(field: string) => ({
     type: DataTypes.BIGINT,
     allowNull: true,
@@ -775,6 +817,8 @@ export function createModels(sequelize: Sequelize): Models {
     Budget,
     BudgetCategory,
     BudgetMonthOverride,
+    Envelope,
+    EnvelopePart,
     ImportMapping,
     ImportBatch,
     ImportRow,

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SearchResponse } from '@mint/shared/types/search'
 import AccountsPage from '~/pages/accounts/index.vue'
 import BudgetsPage from '~/pages/budgets/index.vue'
+import EnvelopesPage from '~/pages/envelopes/index.vue'
 import SearchPage from '~/pages/search/index.vue'
 import GlobalSearchModal from '~/components/GlobalSearchModal.vue'
 import { installFakeApi } from '../fake-api'
@@ -11,6 +12,8 @@ import {
   card,
   budgetLine,
   budgetMonth,
+  envelopeLine,
+  envelopeList,
   euros,
   fillInput,
   findInBody,
@@ -42,6 +45,7 @@ function searchResponse(
     operations: { items: [], total: 0 },
     schedules: [],
     budgets: [],
+    envelopes: [],
     ...overrides,
   }
 }
@@ -294,6 +298,98 @@ describe('search results page (RCH-04 to RCH-07)', () => {
     )
     expect(inactive.text()).toContain('Inactif')
     expect(inactive.text()).toContain(euros(30_000))
+  })
+
+  it('shows the envelopes with their progress, archived ones with their target (RCH-04)', async () => {
+    const archivedEnvelopeId = '00000000-0000-4000-8000-0000000000f8'
+    const active = envelopeLine(600_000)
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [searchRoute('voi', 0, 50)]: () =>
+        searchResponse({
+          envelopes: [
+            active,
+            {
+              envelope: {
+                ...envelopeLine(0).envelope,
+                id: archivedEnvelopeId,
+                label: 'Voiture ancienne',
+                targetCents: 800_000,
+                archivedAt: '2026-10-01T10:00:00.000Z',
+              },
+              status: null,
+            },
+          ],
+        }),
+    })
+
+    const wrapper = await mountInApp(SearchPage, { route: '/search?q=voi' })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="search-section-envelopes"]').exists(),
+      ).toBe(true)
+    })
+    expect(
+      wrapper.get('[data-testid="search-section-envelopes"] h2').text(),
+    ).toBe('Enveloppes (2)')
+    const envelope = wrapper.get(
+      `[data-testid="search-envelope-${ids.envelope}"]`,
+    )
+    expect(envelope.get('[data-testid="envelope-reserved"]').text()).toBe(
+      `${euros(600_000)} sur ${euros(1_500_000)}`,
+    )
+    const archived = wrapper.get(
+      `[data-testid="search-envelope-${archivedEnvelopeId}"]`,
+    )
+    expect(archived.text()).toContain('Archivée')
+    expect(archived.text()).toContain(euros(800_000))
+    expect(archived.find('[data-testid="envelope-progress"]').exists()).toBe(
+      false,
+    )
+  })
+
+  it('highlights the envelope opened from a result, archived ones in their unfolded section (RCH-05)', async () => {
+    const archivedEnvelopeId = '00000000-0000-4000-8000-0000000000f8'
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      'GET /envelopes': () =>
+        envelopeList([envelopeLine(600_000)], {
+          archived: [
+            {
+              ...envelopeLine(0).envelope,
+              id: archivedEnvelopeId,
+              label: 'Voiture ancienne',
+              archivedAt: '2026-10-01T10:00:00.000Z',
+            },
+          ],
+        }),
+    })
+
+    const active = await mountInApp(EnvelopesPage, {
+      route: `/envelopes?envelope=${ids.envelope}`,
+    })
+    mounted.push(active)
+    await vi.waitFor(() => {
+      expect(
+        active.get(`[data-testid="envelope-${ids.envelope}"]`).attributes(),
+      ).toHaveProperty('data-linked-target')
+    })
+    active.unmount()
+    mounted.splice(0)
+
+    const wrapper = await mountInApp(EnvelopesPage, {
+      route: `/envelopes?envelope=${archivedEnvelopeId}`,
+    })
+    mounted.push(wrapper)
+    await vi.waitFor(() => {
+      expect(
+        wrapper
+          .find(`[data-testid="archived-envelope-${archivedEnvelopeId}"]`)
+          .classes(),
+      ).toContain('ring-primary')
+    })
   })
 
   it('loads 50 more operations at each click on Show more', async () => {

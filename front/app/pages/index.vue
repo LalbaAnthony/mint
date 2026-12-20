@@ -10,6 +10,7 @@ import {
   dashboardSummarySchema,
   monthlyReportResponseSchema,
 } from '@mint/shared/schemas/dashboard'
+import { envelopeListResponseSchema } from '@mint/shared/schemas/envelopes'
 import { balanceCurveResponseSchema } from '@mint/shared/schemas/forecast'
 import type { AccountUsageGroup } from '@mint/shared/types/accounts'
 import type {
@@ -17,6 +18,7 @@ import type {
   DashboardSummary,
   MonthlyReportResponse,
 } from '@mint/shared/types/dashboard'
+import type { EnvelopeListResponse } from '@mint/shared/types/envelopes'
 import type { BalanceCurveResponse } from '@mint/shared/types/forecast'
 import { balanceCurveChart, breakdownChart, monthlyChart } from '~/charts/lazy'
 import type { BreakdownPeriodMode } from '~~/types/dashboard'
@@ -42,6 +44,7 @@ function notifyFailure(error: unknown): void {
 
 const summaryState = useLoadState({ onError: notifyFailure })
 const currentAccountsState = useLoadState({ onError: notifyFailure })
+const envelopesState = useLoadState({ onError: notifyFailure })
 const curveState = useLoadState({ onError: notifyFailure })
 const breakdownState = useLoadState({ onError: notifyFailure })
 const monthlyState = useLoadState({ onError: notifyFailure })
@@ -129,6 +132,18 @@ async function loadCurrentAccounts(): Promise<void> {
     overview.groups.find((group) => group.usage === 'current') ?? null
 }
 
+const envelopes = ref<EnvelopeListResponse | null>(null)
+
+async function loadEnvelopes(): Promise<void> {
+  envelopes.value = await apiGet('/envelopes', envelopeListResponseSchema)
+}
+
+const envelopeRows = useRememberedCount(
+  'dashboard-envelopes',
+  envelopesState,
+  () => envelopes.value?.lines.length ?? 0,
+)
+
 const currentAccountRows = useRememberedCount(
   'dashboard-current-accounts',
   currentAccountsState,
@@ -138,6 +153,7 @@ const currentAccountRows = useRememberedCount(
 function loadSections(mode: LoadMode): void {
   void summaryState.run(loadSummary, mode)
   void currentAccountsState.run(loadCurrentAccounts, mode)
+  void envelopesState.run(loadEnvelopes, mode)
   void curveState.run(loadCurveSection, mode)
   void breakdownState.run(loadBreakdown, mode)
   void monthlyState.run(loadMonthly, mode)
@@ -216,6 +232,28 @@ function dayLink(date: string) {
         <CurrentAccountsCard
           v-if="currentAccounts !== null"
           :group="currentAccounts"
+        />
+      </LoadZone>
+      <LoadZone :state="envelopesState">
+        <template #skeleton>
+          <EnvelopesCardSkeleton
+            v-if="envelopeRows > 0"
+            :count="envelopeRows"
+          />
+        </template>
+        <template #error="{ retry }">
+          <UCard data-testid="dashboard-envelopes-error">
+            <template #header>
+              <h2 class="text-base font-semibold text-default">
+                {{ t('dashboard.envelopes') }}
+              </h2>
+            </template>
+            <LoadError @retry="retry" />
+          </UCard>
+        </template>
+        <EnvelopesCard
+          v-if="envelopes !== null && envelopes.lines.length > 0"
+          :envelopes="envelopes"
         />
       </LoadZone>
       <UCard data-testid="dashboard-balance">

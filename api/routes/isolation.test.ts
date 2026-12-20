@@ -42,6 +42,7 @@ async function snapshotOf(
     ).body,
     budgets: (await client.get('/budgets')).body,
     budgetMonth: (await client.get(`/budgets?month=${isolationMonth}`)).body,
+    envelopes: (await client.get('/envelopes')).body,
     rules: (await client.get('/rules')).body,
     tags: (await client.get('/tags')).body,
     notifications: (await client.get('/notifications')).body,
@@ -153,6 +154,16 @@ function aliceBudget(accountId: string, categoryIds: string[]) {
     carryOver: false,
     active: true,
     categoryIds,
+  }
+}
+
+function aliceEnvelope(parts: { accountId: string; amountCents: number }[]) {
+  return {
+    label: 'Alice',
+    targetCents: 1_000,
+    targetDate: null,
+    note: null,
+    parts,
   }
 }
 
@@ -591,6 +602,7 @@ const scenarios: Record<string, Scenario> = {
       operations: { items: [], total: 0 },
       schedules: [],
       budgets: [],
+      envelopes: [],
     })
     await ownListOnly('/search?q=Bob%20tag&amountCents=1000')(actors)
     await ownListOnly('/search?q=Logement&amountCents=5000')(actors)
@@ -769,6 +781,52 @@ const scenarios: Record<string, Scenario> = {
   'delete /budgets/:id/months/:month': crossAccess(
     'delete',
     ({ budgetId }) => `/budgets/${budgetId}/months/${isolationMonth}`,
+  ),
+  'get /envelopes': ownListOnly('/envelopes'),
+  'post /envelopes': async (actors) => {
+    const { savingsAccountId, investmentAccountId } = actors.bobResources
+    expectNotFound(
+      await actors.aliceClient.post(
+        '/envelopes',
+        aliceEnvelope([{ accountId: savingsAccountId, amountCents: 1 }]),
+      ),
+    )
+    expectNotFound(
+      await actors.aliceClient.post(
+        '/envelopes',
+        aliceEnvelope([{ accountId: investmentAccountId, amountCents: 1 }]),
+      ),
+    )
+    await expectBobDataUntouched(actors)
+  },
+  'patch /envelopes/:id': async (actors) => {
+    await crossAccess(
+      'patch',
+      ({ envelopeId }) => `/envelopes/${envelopeId}`,
+      () => ({ label: 'Taken over', parts: [] }),
+    )(actors)
+    const own = await actors.aliceClient.post('/envelopes', aliceEnvelope([]))
+    expect(own.status).toBe(201)
+    expectNotFound(
+      await actors.aliceClient.patch(`/envelopes/${own.body.id}`, {
+        parts: [
+          { accountId: actors.bobResources.savingsAccountId, amountCents: 1 },
+        ],
+      }),
+    )
+    await expectBobDataUntouched(actors)
+  },
+  'post /envelopes/:id/archive': crossAccess(
+    'post',
+    ({ envelopeId }) => `/envelopes/${envelopeId}/archive`,
+  ),
+  'post /envelopes/:id/restore': crossAccess(
+    'post',
+    ({ envelopeId }) => `/envelopes/${envelopeId}/restore`,
+  ),
+  'delete /envelopes/:id': crossAccess(
+    'delete',
+    ({ envelopeId }) => `/envelopes/${envelopeId}`,
   ),
   'get /forecast/curve': crossRead(
     ({ accountId }) => `/forecast/curve?accountId=${accountId}`,
@@ -1217,6 +1275,13 @@ async function createBobResources(
   if (savingsAccount.status !== 201 || interestRate.status !== 201) {
     throw new Error('Bob savings could not be created')
   }
+  const envelope = await bobClient.post('/envelopes', {
+    ...aliceEnvelope([{ accountId: savingsAccount.body.id, amountCents: 500 }]),
+    label: 'Bob envelope',
+  })
+  if (envelope.status !== 201) {
+    throw new Error('Bob envelope could not be created')
+  }
   const pushSubscription = await bobClient.post('/push/subscriptions', {
     endpoint: 'https://push.example.org/bob',
     keys: { p256dh: 'bob-key', auth: 'bob-auth' },
@@ -1286,6 +1351,7 @@ async function createBobResources(
     transferGroupId: transfer.body.transferGroupId,
     scheduleId: schedule.body.id,
     budgetId: budget.body.id,
+    envelopeId: envelope.body.id,
     ruleId: rule.body.id,
     statementId: statement.body.id,
     importBatchId: batch.body.batch.id,

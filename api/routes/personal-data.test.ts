@@ -52,6 +52,16 @@ const exportDocumentSchema = z.object({
   budgetMonthOverrides: z.array(
     z.object({ month: z.string(), amountCents: z.number() }),
   ),
+  envelopes: z.array(
+    z.object({ id: z.uuid(), label: z.string(), targetCents: z.number() }),
+  ),
+  envelopeParts: z.array(
+    z.object({
+      envelopeId: z.uuid(),
+      accountId: z.uuid(),
+      amountCents: z.number(),
+    }),
+  ),
   categories: z.array(z.unknown()),
   passkeys: z.array(z.object({ name: z.string() })),
 })
@@ -158,6 +168,17 @@ async function populate(client: TestClient): Promise<void> {
       })
     ).status,
   ).toBe(201)
+  expect(
+    (
+      await client.post('/envelopes', {
+        label: 'Voiture',
+        targetCents: 150_000,
+        targetDate: '2027-06-20',
+        note: null,
+        parts: [{ accountId: livretId, amountCents: 6_000 }],
+      })
+    ).status,
+  ).toBe(201)
 }
 
 async function downloadExport(client: TestClient, password = testPassword) {
@@ -243,6 +264,7 @@ describe('US-19 export (AUTH-08)', () => {
       'operations.csv',
       'echeances.csv',
       'budgets.csv',
+      'enveloppes.csv',
       'categories.csv',
       'tags.csv',
       'regles.csv',
@@ -278,6 +300,20 @@ describe('US-19 export (AUTH-08)', () => {
     expect(document.schedules.filter((row) => row.isSystem)).toHaveLength(1)
     expect(document.budgetMonthOverrides).toEqual([
       expect.objectContaining({ month: '2027-01-01', amountCents: 0 }),
+    ])
+    expect(document.envelopes).toEqual([
+      expect.objectContaining({ label: 'Voiture', targetCents: 150_000 }),
+    ])
+    expect(document.envelopeParts).toEqual([
+      expect.objectContaining({
+        envelopeId: document.envelopes[0]?.id,
+        accountId: document.accounts[1]?.id,
+        amountCents: 6_000,
+      }),
+    ])
+    expect(csvLines(entries.get('enveloppes.csv'))).toEqual([
+      'Libellé;Objectif;Date cible;Réservé;Parts;Note;Archivée',
+      'Voiture;1500,00;2027-06-20;60,00;Livret A (60,00);;non',
     ])
 
     expect(csvLines(entries.get('comptes.csv'))).toHaveLength(1 + 3)

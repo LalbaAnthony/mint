@@ -57,6 +57,7 @@ export type IsolationResources = {
   transferGroupId: string
   scheduleId: string
   budgetId: string
+  envelopeId: string
   ruleId: string
   statementId: string
   importBatchId: string
@@ -90,6 +91,7 @@ export type IsolationSnapshot = {
   occurrences: unknown
   budgets: unknown
   budgetMonth: unknown
+  envelopes: unknown
 }
 
 export type IsolationActors = {

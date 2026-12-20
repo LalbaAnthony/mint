@@ -128,6 +128,25 @@ function budgetItems(response: SearchResponse): SearchPreviewItem[] {
   }))
 }
 
+function envelopeItems(response: SearchResponse): SearchPreviewItem[] {
+  return response.envelopes.slice(0, searchPreviewSize).map((line) => ({
+    label: line.envelope.label,
+    suffix: line.status === null ? t('envelopes.archived') : undefined,
+    description: results.envelopeDetail(line),
+    icon: icons.envelopes,
+    amount: {
+      cents:
+        line.status === null
+          ? line.envelope.targetCents
+          : line.status.reservedCents,
+      variant: 'balance',
+      threshold: null,
+      concealable: true,
+    },
+    onSelect: () => void choose({ kind: 'envelope', envelope: line }),
+  }))
+}
+
 const seeAllGroup = computed<SearchPreviewGroup>(() => ({
   id: 'all',
   ignoreFilter: true,
@@ -174,6 +193,12 @@ const groups = computed<SearchPreviewGroup[]>(() => {
       label: sectionLabel('budgets', response.budgets.length),
       ignoreFilter: true,
       items: budgetItems(response),
+    },
+    {
+      id: 'envelopes',
+      label: sectionLabel('envelopes', response.envelopes.length),
+      ignoreFilter: true,
+      items: envelopeItems(response),
     },
   ]
   return [

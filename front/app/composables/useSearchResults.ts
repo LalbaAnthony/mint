@@ -2,6 +2,7 @@ import type { Account } from '@mint/shared/types/accounts'
 import type { Budget } from '@mint/shared/types/budgets'
 import type { Operation } from '@mint/shared/types/operations'
 import type { Schedule } from '@mint/shared/types/schedules'
+import type { SearchEnvelope } from '@mint/shared/types/search'
 import type { SearchTarget } from '~~/types/search'
 
 function joined(parts: readonly (string | null)[]): string {
@@ -11,7 +12,7 @@ function joined(parts: readonly (string | null)[]): string {
 }
 
 export function useSearchResults() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { formatDate } = useFormatters()
   const router = useRouter()
   const referentials = useReferentialsStore()
@@ -72,6 +73,21 @@ export function useSearchResults() {
     return labels.budgetSourceLabel(budget)
   }
 
+  function envelopeDetail(result: SearchEnvelope): string {
+    const { envelope, status } = result
+    return joined([
+      status === null
+        ? t('envelopes.target')
+        : t('search.envelopePercent', {
+            percent: formatPercent(
+              envelopePercent(status.reservedCents, envelope.targetCents),
+              locale.value,
+            ),
+          }),
+      envelope.targetDate === null ? null : formatDate(envelope.targetDate),
+    ])
+  }
+
   async function open(target: SearchTarget): Promise<void> {
     switch (target.kind) {
       case 'account':
@@ -94,6 +110,12 @@ export function useSearchResults() {
           path: '/budgets',
           query: { budget: target.budget.budget.id },
         })
+        return
+      case 'envelope':
+        await router.push({
+          path: '/envelopes',
+          query: { envelope: target.envelope.envelope.id },
+        })
     }
   }
 
@@ -104,6 +126,7 @@ export function useSearchResults() {
     scheduleCents,
     scheduleBadge,
     budgetDetail,
+    envelopeDetail,
     open,
   }
 }

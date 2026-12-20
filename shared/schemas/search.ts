@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { accountSchema } from './accounts.js'
 import { maxAmountCents } from './common.js'
 import { budgetMonthStatusSchema, budgetSchema } from './budgets.js'
+import { envelopeSchema, envelopeStatusSchema } from './envelopes.js'
 import { operationSchema } from './operations.js'
 import { scheduleSchema } from './schedules.js'
 
@@ -47,6 +48,13 @@ export const searchBudgetSchema = z
   })
   .meta({ id: 'SearchBudget' })
 
+export const searchEnvelopeSchema = z
+  .object({
+    envelope: envelopeSchema,
+    status: envelopeStatusSchema.nullable(),
+  })
+  .meta({ id: 'SearchEnvelope' })
+
 export const searchOperationsSchema = z
   .object({
     items: z.array(operationSchema),
@@ -60,5 +68,6 @@ export const searchResponseSchema = z
     operations: searchOperationsSchema,
     schedules: z.array(scheduleSchema),
     budgets: z.array(searchBudgetSchema),
+    envelopes: z.array(searchEnvelopeSchema),
   })
   .meta({ id: 'SearchResponse' })

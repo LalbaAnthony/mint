@@ -8,6 +8,7 @@ import {
 } from '@mint/shared/schemas/accounts'
 import { Op } from 'sequelize'
 import { resourceIdParamsSchema } from '@mint/shared/schemas/admin'
+import { isEnvelopeAccountUsage } from '@mint/shared/schemas/envelopes'
 import { usageCountsSchema } from '@mint/shared/schemas/usage'
 import {
   accountFields,
@@ -19,6 +20,7 @@ import {
   validateAccountFields,
 } from '../accounts/accounts.js'
 import { parisDate } from '../clock.js'
+import { removeAccountEnvelopeParts } from '../envelopes/envelopes.js'
 import { conflict } from '../http/http-error.js'
 import { loadStatementGaps } from '../accounts/statements.js'
 import { loadInvestmentSummaries } from '../accounts/investments.js'
@@ -130,7 +132,7 @@ export const updateAccountRoute = defineUserRoute({
   method: 'patch',
   path: '/accounts/:id',
   summary:
-    'Modify an active account; a new usage places it last; a null icon or online access address removes it (CPT-09, CPT-10)',
+    'Modify an active account; a new usage places it last, the current usage removes its envelope parts (ENL-08); a null icon or online access address removes it (CPT-09, CPT-10)',
   tag,
   body: updateAccountRequestSchema,
   requestBody: accountRequestBody,
@@ -189,6 +191,9 @@ export const updateAccountRoute = defineUserRoute({
         { ...fields, ...columns, sortOrder },
         { transaction },
       )
+      if (!isEnvelopeAccountUsage(fields.usage)) {
+        await removeAccountEnvelopeParts(app, user.id, account.id, transaction)
+      }
       await syncInterestSchedule(app, account, user.locale, transaction)
     })
     return { status: 200, body: await accountWithBalance(app, account) }
@@ -199,7 +204,7 @@ export const archiveAccountRoute = defineUserRoute({
   method: 'post',
   path: '/accounts/:id/archive',
   summary:
-    'Archive an account and its active payment methods (CPT-07); an archived default account is cleared from the profile (ADR 0033)',
+    'Archive an account and its active payment methods, and remove its envelope parts (CPT-07, ENL-08); an archived default account is cleared from the profile (ADR 0033)',
   tag,
   body: noBody,
   params: resourceIdParamsSchema,
@@ -227,6 +232,7 @@ export const archiveAccountRoute = defineUserRoute({
         { defaultAccountId: null },
         { where: { id: user.id, defaultAccountId: found.id }, transaction },
       )
+      await removeAccountEnvelopeParts(app, user.id, found.id, transaction)
       return found
     })
     return { status: 200, body: await accountWithBalance(app, account) }
@@ -292,7 +298,7 @@ export const deleteAccountRoute = defineUserRoute({
   method: 'delete',
   path: '/accounts/:id',
   summary:
-    'Delete an account that no operation, schedule or budget references, with its payment methods (CPT-07)',
+    'Delete an account that no operation, schedule or budget references, with its payment methods and envelope parts (CPT-07, ENL-08)',
   tag,
   body: noBody,
   params: resourceIdParamsSchema,
@@ -326,6 +332,7 @@ export const deleteAccountRoute = defineUserRoute({
         where: { userId: user.id, accountId: account.id, isSystem: true },
         transaction,
       })
+      await removeAccountEnvelopeParts(app, user.id, account.id, transaction)
       await account.destroy({ transaction })
     })
     return { status: 204 }

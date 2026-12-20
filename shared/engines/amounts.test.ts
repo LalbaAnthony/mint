@@ -1,9 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import {
   divideRoundHalfUp,
+  divideRoundUp,
   spreadEvenly,
   sumFractionsRoundHalfUp,
 } from './amounts.js'
+
+describe('divideRoundUp (ENL-05)', () => {
+  it('rounds any remainder up', () => {
+    expect(divideRoundUp(1_000_000, 7)).toBe(142_858)
+    expect(divideRoundUp(1_000_000, 8)).toBe(125_000)
+    expect(divideRoundUp(1, 3)).toBe(1)
+    expect(divideRoundUp(0, 5)).toBe(0)
+  })
+
+  it('rejects negative, zero or non-integer operands', () => {
+    expect(() => divideRoundUp(-1, 2)).toThrow(RangeError)
+    expect(() => divideRoundUp(1, 0)).toThrow(RangeError)
+    expect(() => divideRoundUp(1.5, 2)).toThrow(RangeError)
+  })
+})
 
 describe('divideRoundHalfUp', () => {
   it('rounds to the nearest integer, halves up', () => {
