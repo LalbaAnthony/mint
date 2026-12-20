@@ -4,7 +4,7 @@ Statut : acceptée · 15 novembre 2026 · Exigences : CAL-01 à CAL-06, DSH-01, 
 
 ## Contexte
 
-L'ADR 0014 laissait au lot 1 la vue Abonnements, le calendrier et la courbe du tableau de bord. L'audit du lot 1 a relevé trois autres écarts : la purge de 03:00 de la section 7.3 absente du worker, l'application non installable (NF-PWA-01, CHG-80 à CHG-84) et les indicateurs de PRV-07 calculés mais jamais affichés. Le cahier des charges laisse ouverts le traitement d'aujourd'hui dans le calendrier, la place des transferts internes et des parts d'enveloppe en vue agrégée, la borne basse de navigation, l'exposition de l'horizon ponctuel (PRV-06) et le point minimal de la courbe. Les arbitrages ci-dessous sont ceux du porteur du projet.
+L'ADR 0014 laissait au lot 1 la vue Abonnements, le calendrier et la courbe du tableau de bord. L'audit du lot 1 a relevé trois autres écarts : la purge de 03:00 de la section 7.3 absente du worker, l'application non installable (NF-PWA-01, CHG-80 à CHG-84) et les indicateurs de PRV-07 calculés mais jamais affichés. Le cahier des charges laisse ouverts le traitement d'aujourd'hui dans le calendrier, la place des transferts internes et des parts de budget en vue agrégée, la borne basse de navigation, l'exposition de l'horizon ponctuel (PRV-06) et le point minimal de la courbe. Les arbitrages ci-dessous sont ceux du porteur du projet.
 
 ## Décision
 
@@ -16,9 +16,9 @@ API :
 Calendrier :
 
 - Navigation du mois du solde initial le plus ancien des comptes actifs (vue agrégée) ou de celui du compte (vue par compte) jusqu'au mois de la fin de l'horizon. Avant le solde initial, un jour n'a pas de solde ; en vue agrégée, un jour additionne les comptes qui ont déjà un solde. Les jours du dernier mois au-delà de la fin de l'horizon sont sans contenu.
-- Jour passé : opérations réelles (nombre, total) et solde calculé de fin de journée (PRV-09). Aujourd'hui : opérations réelles du jour comme un jour passé, occurrences encore dues et solde prévisionnel de fin de journée, part d'enveloppe du jour déduite. Jour futur : occurrences et solde prévisionnel.
+- Jour passé : opérations réelles (nombre, total) et solde calculé de fin de journée (PRV-09). Aujourd'hui : opérations réelles du jour comme un jour passé, occurrences encore dues et solde prévisionnel de fin de journée, part de budget du jour déduite. Jour futur : occurrences et solde prévisionnel.
 - Vue agrégée : un mouvement de transfert est masqué quand sa contrepartie est aussi un compte actif, puisqu'il y est neutre (PRV-05) ; les occurrences de transfert sont masquées. Un mouvement vers un compte archivé reste visible : il modifie le total.
-- La case montre les occurrences et le solde ; le détail du jour liste en plus les opérations déjà saisies d'un jour futur et les parts d'enveloppe. Au plus trois occurrences par case, puis « +n autres ».
+- La case montre les occurrences et le solde ; le détail du jour liste en plus les opérations déjà saisies d'un jour futur et les parts de budget. Au plus trois occurrences par case, puis « +n autres ».
 - La mise en évidence sous le seuil ou en négatif (CHG-62) s'applique aux jours passés comme aux jours futurs. Le seuil n'existe qu'en vue par compte.
 - Le détail d'un jour passé liste ses opérations ; un clic ouvre le formulaire d'opération. Un clic sur une occurrence ouvre un menu : la modifier, la sauter, la rétablir si elle est surchargée (seulement si sa date effective est après aujourd'hui, ADR 0014), ou ouvrir son échéance.
 - Grille complète à partir de 768 px, grille compacte à points en dessous (CAL-06) ; le détail du jour est sous la grille, à côté à partir de 1280 px.

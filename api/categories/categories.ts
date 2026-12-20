@@ -203,23 +203,23 @@ export async function reassignCategories(
       transaction,
     },
   )
-  const memberships = await app.models.EnvelopeCategory.findAll({
+  const memberships = await app.models.BudgetCategory.findAll({
     where,
     transaction,
   })
   const inherited = removedIds
     .map((id) => memberships.find((membership) => membership.categoryId === id))
     .find((membership) => membership !== undefined)
-  const replacementMembership = await app.models.EnvelopeCategory.findOne({
+  const replacementMembership = await app.models.BudgetCategory.findOne({
     where: { userId, categoryId: replacement.id },
     transaction,
   })
-  await app.models.EnvelopeCategory.destroy({ where, transaction })
+  await app.models.BudgetCategory.destroy({ where, transaction })
   if (inherited !== undefined && replacementMembership === null) {
-    await app.models.EnvelopeCategory.create(
+    await app.models.BudgetCategory.create(
       {
         userId,
-        envelopeId: inherited.envelopeId,
+        budgetId: inherited.budgetId,
         categoryId: replacement.id,
       },
       { transaction },

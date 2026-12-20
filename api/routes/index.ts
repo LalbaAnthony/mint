@@ -55,13 +55,13 @@ import {
   exportDataRoute,
 } from './personal-data.js'
 import {
-  createEnvelopeRoute,
-  deleteEnvelopeRoute,
-  envelopeMonthRoute,
-  removeEnvelopeMonthAmountRoute,
-  setEnvelopeMonthAmountRoute,
-  updateEnvelopeRoute,
-} from './envelopes.js'
+  createBudgetRoute,
+  deleteBudgetRoute,
+  budgetMonthRoute,
+  removeBudgetMonthAmountRoute,
+  setBudgetMonthAmountRoute,
+  updateBudgetRoute,
+} from './budgets.js'
 import { balanceCurveRoute, calendarMonthRoute } from './forecast.js'
 import {
   breakdownRoute,
@@ -246,12 +246,12 @@ export const apiRoutes: ApiRoute[] = [
   skipOccurrenceRoute,
   restoreOccurrenceRoute,
   listSubscriptionsRoute,
-  envelopeMonthRoute,
-  createEnvelopeRoute,
-  updateEnvelopeRoute,
-  deleteEnvelopeRoute,
-  setEnvelopeMonthAmountRoute,
-  removeEnvelopeMonthAmountRoute,
+  budgetMonthRoute,
+  createBudgetRoute,
+  updateBudgetRoute,
+  deleteBudgetRoute,
+  setBudgetMonthAmountRoute,
+  removeBudgetMonthAmountRoute,
   balanceCurveRoute,
   calendarMonthRoute,
   listRulesRoute,

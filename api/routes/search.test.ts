@@ -8,7 +8,7 @@ import {
   createSavingsAccount,
   createSchedule,
   createSubcategory,
-  envelopeBody,
+  budgetBody,
   expenseScheduleBody,
   readId,
   signedInClient,
@@ -39,8 +39,8 @@ function idsOf(items: readonly { id: string }[]): string[] {
   return items.map((item) => item.id)
 }
 
-async function createEnvelope(user: TestClient, body: object) {
-  const response = await user.post('/envelopes', body)
+async function createBudget(user: TestClient, body: object) {
+  const response = await user.post('/budgets', body)
   expect(response.status).toBe(201)
   return readId(response.body)
 }
@@ -52,7 +52,7 @@ async function createTag(user: TestClient, name: string) {
 }
 
 describe('RCH-02 and RCH-03 matching', () => {
-  it('finds accounts, operations, schedules and envelopes by text, ignoring case and accents', async () => {
+  it('finds accounts, operations, schedules and budgets by text, ignoring case and accents', async () => {
     const user = await client()
     const byName = await createAccount(user, { name: 'Compte SANTÉ' })
     const byInstitution = await createAccount(user, {
@@ -88,9 +88,9 @@ describe('RCH-02 and RCH-03 matching', () => {
       }),
     )
     await createSchedule(user, expenseScheduleBody(byName, housing))
-    const envelope = await createEnvelope(
+    const budget = await createBudget(
       user,
-      envelopeBody(byName, [await categoryId(user, 'Loisirs')], {
+      budgetBody(byName, [await categoryId(user, 'Loisirs')], {
         label: 'Budget santé',
       }),
     )
@@ -103,10 +103,10 @@ describe('RCH-02 and RCH-03 matching', () => {
     )
     expect(result.operations.total).toBe(3)
     expect(idsOf(result.schedules)).toEqual([scheduleByLabel, scheduleByNote])
-    expect(result.envelopes.map((line) => line.envelope.id)).toEqual([envelope])
+    expect(result.budgets.map((line) => line.budget.id)).toEqual([budget])
   })
 
-  it('finds operations, schedules and envelopes through their category, its parent or their tags', async () => {
+  it('finds operations, schedules and budgets through their category, its parent or their tags', async () => {
     const user = await client()
     const accountId = await createAccount(user, { name: 'Principal' })
     const groceries = await categoryId(user, 'Courses')
@@ -134,9 +134,9 @@ describe('RCH-02 and RCH-03 matching', () => {
       ...expenseScheduleBody(accountId, leisure, { label: 'Location' }),
       tagIds: [holidays],
     })
-    const envelopeInSubcategory = await createEnvelope(
+    const budgetInSubcategory = await createBudget(
       user,
-      envelopeBody(accountId, [drive], { label: 'Alimentation' }),
+      budgetBody(accountId, [drive], { label: 'Alimentation' }),
     )
 
     const byCategory = await search(user, 'q=COURSES')
@@ -146,12 +146,12 @@ describe('RCH-02 and RCH-03 matching', () => {
       [inCategory, inSubcategory].sort(),
     )
     expect(idsOf(byCategory.schedules)).toEqual([scheduleInSubcategory])
-    expect(byCategory.envelopes.map((line) => line.envelope.id)).toEqual([
-      envelopeInSubcategory,
+    expect(byCategory.budgets.map((line) => line.budget.id)).toEqual([
+      budgetInSubcategory,
     ])
     expect(idsOf(byTag.operations.items)).toEqual([tagged])
     expect(idsOf(byTag.schedules)).toEqual([taggedSchedule])
-    expect(byTag.envelopes).toEqual([])
+    expect(byTag.budgets).toEqual([])
     expect(byTag.accounts).toEqual([])
   })
 
@@ -181,9 +181,9 @@ describe('RCH-02 and RCH-03 matching', () => {
         amountCents: 1_250,
       }),
     )
-    const envelope = await createEnvelope(
+    const budget = await createBudget(
       user,
-      envelopeBody(accountId, [await categoryId(user, 'Loisirs')], {
+      budgetBody(accountId, [await categoryId(user, 'Loisirs')], {
         label: 'Sorties',
         monthlyAmountCents: 1_250,
       }),
@@ -196,13 +196,11 @@ describe('RCH-02 and RCH-03 matching', () => {
       [debit, credit, byText].sort(),
     )
     expect(idsOf(withAmount.schedules)).toEqual([schedule])
-    expect(withAmount.envelopes.map((line) => line.envelope.id)).toEqual([
-      envelope,
-    ])
+    expect(withAmount.budgets.map((line) => line.budget.id)).toEqual([budget])
     expect(withAmount.accounts).toEqual([])
     expect(idsOf(textOnly.operations.items)).toEqual([byText])
     expect(textOnly.schedules).toEqual([])
-    expect(textOnly.envelopes).toEqual([])
+    expect(textOnly.budgets).toEqual([])
   })
 
   it('treats the LIKE wildcards of the text literally', async () => {
@@ -252,17 +250,17 @@ describe('RCH-04 and RCH-05 results', () => {
       user,
       expenseScheduleBody(current, housing, { label: 'Maison loyer' }),
     )
-    const inactiveEnvelope = await createEnvelope(
+    const inactiveBudget = await createBudget(
       user,
-      envelopeBody(current, [await categoryId(user, 'Loisirs')], {
+      budgetBody(current, [await categoryId(user, 'Loisirs')], {
         label: 'Maison déco',
         active: false,
       }),
     )
     const groceries = await categoryId(user, 'Courses')
-    const activeEnvelope = await createEnvelope(
+    const activeBudget = await createBudget(
       user,
-      envelopeBody(current, [groceries], { label: 'Maison courses' }),
+      budgetBody(current, [groceries], { label: 'Maison courses' }),
     )
     await createOperation(user, current, {
       label: 'Supermarché',
@@ -280,17 +278,17 @@ describe('RCH-04 and RCH-05 results', () => {
       monthlyEquivalentCents: 60_000,
       nextOccurrence: expect.objectContaining({ effectiveDate: '2026-12-01' }),
     })
-    expect(result.envelopes).toEqual([
+    expect(result.budgets).toEqual([
       {
-        envelope: expect.objectContaining({ id: activeEnvelope }),
+        budget: expect.objectContaining({ id: activeBudget }),
         status: expect.objectContaining({
-          budgetCents: 30_000,
+          amountCents: 30_000,
           consumedCents: 6_000,
           availableCents: 24_000,
         }),
       },
       {
-        envelope: expect.objectContaining({ id: inactiveEnvelope }),
+        budget: expect.objectContaining({ id: inactiveBudget }),
         status: null,
       },
     ])

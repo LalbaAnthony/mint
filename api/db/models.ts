@@ -10,9 +10,9 @@ import type {
   ImportRowModel,
   CategoryModel,
   EmailChangeTokenModel,
-  EnvelopeCategoryModel,
-  EnvelopeModel,
-  EnvelopeMonthOverrideModel,
+  BudgetCategoryModel,
+  BudgetModel,
+  BudgetMonthOverrideModel,
   InvitationModel,
   Models,
   PasswordResetTokenModel,
@@ -369,8 +369,8 @@ export function createModels(sequelize: Sequelize): Models {
     options('transactions'),
   )
 
-  const Envelope = sequelize.define<EnvelopeModel>(
-    'Envelope',
+  const Budget = sequelize.define<BudgetModel>(
+    'Budget',
     {
       id: primaryKey,
       userId: { type: DataTypes.UUID, allowNull: false },
@@ -378,7 +378,7 @@ export function createModels(sequelize: Sequelize): Models {
       monthlyAmountCents: {
         type: DataTypes.BIGINT,
         allowNull: false,
-        get(this: EnvelopeModel) {
+        get(this: BudgetModel) {
           return Number(this.getDataValue('monthlyAmountCents'))
         },
       },
@@ -397,37 +397,37 @@ export function createModels(sequelize: Sequelize): Models {
       },
       ...timestamps,
     },
-    options('envelopes'),
+    options('budgets'),
   )
 
-  const EnvelopeCategory = sequelize.define<EnvelopeCategoryModel>(
-    'EnvelopeCategory',
+  const BudgetCategory = sequelize.define<BudgetCategoryModel>(
+    'BudgetCategory',
     {
       id: primaryKey,
       userId: { type: DataTypes.UUID, allowNull: false },
-      envelopeId: { type: DataTypes.UUID, allowNull: false },
+      budgetId: { type: DataTypes.UUID, allowNull: false },
       categoryId: { type: DataTypes.UUID, allowNull: false },
       ...timestamps,
     },
-    options('envelope_categories'),
+    options('budget_categories'),
   )
 
-  const EnvelopeMonthOverride = sequelize.define<EnvelopeMonthOverrideModel>(
-    'EnvelopeMonthOverride',
+  const BudgetMonthOverride = sequelize.define<BudgetMonthOverrideModel>(
+    'BudgetMonthOverride',
     {
       id: primaryKey,
-      envelopeId: { type: DataTypes.UUID, allowNull: false },
+      budgetId: { type: DataTypes.UUID, allowNull: false },
       month: { type: DataTypes.DATEONLY, allowNull: false },
       amountCents: {
         type: DataTypes.BIGINT,
         allowNull: false,
-        get(this: EnvelopeMonthOverrideModel) {
+        get(this: BudgetMonthOverrideModel) {
           return Number(this.getDataValue('amountCents'))
         },
       },
       ...timestamps,
     },
-    options('envelope_month_overrides'),
+    options('budget_month_overrides'),
   )
 
   const bigintCents = <T extends Model>(field: string) => ({
@@ -772,9 +772,9 @@ export function createModels(sequelize: Sequelize): Models {
     Schedule,
     ScheduleOccurrence,
     Transaction,
-    Envelope,
-    EnvelopeCategory,
-    EnvelopeMonthOverride,
+    Budget,
+    BudgetCategory,
+    BudgetMonthOverride,
     ImportMapping,
     ImportBatch,
     ImportRow,

@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import type { EnvelopeConsumptionProps } from '~~/types/planning'
+import type { BudgetConsumptionProps } from '~~/types/planning'
 
-const props = defineProps<EnvelopeConsumptionProps>()
+const props = defineProps<BudgetConsumptionProps>()
 
 const { t } = useI18n()
 const { money, spokenMoney } = useAmountMask()
 
 const allowance = computed(
-  () => props.status.budgetCents + props.status.carriedOverCents,
+  () => props.status.amountCents + props.status.carriedOverCents,
 )
 const tone = computed(() =>
-  envelopeTone(props.status.consumedCents, allowance.value),
+  budgetTone(props.status.consumedCents, allowance.value),
 )
 const progress = computed(() =>
-  envelopeProgress(props.status.consumedCents, allowance.value),
+  budgetProgress(props.status.consumedCents, allowance.value),
 )
 const overrun = computed(() =>
   Math.max(0, props.status.consumedCents - allowance.value),
@@ -27,27 +27,27 @@ const overrun = computed(() =>
       :color="tone"
       size="md"
       :aria-label="
-        t('envelopes.progressLabel', {
+        t('budgets.progressLabel', {
           consumed: spokenMoney(status.consumedCents),
-          budget: spokenMoney(allowance),
+          amount: spokenMoney(allowance),
         })
       "
       :data-tone="tone"
-      data-testid="envelope-progress"
+      data-testid="budget-progress"
     />
     <div class="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
-      <span class="tabular-nums text-default" data-testid="envelope-consumed">
+      <span class="tabular-nums text-default" data-testid="budget-consumed">
         <ConcealedText
           :text="
-            t('envelopes.consumedOfBudget', {
+            t('budgets.consumedOfAmount', {
               consumed: money(status.consumedCents),
-              budget: money(allowance),
+              amount: money(allowance),
             })
           "
           :spoken-text="
-            t('envelopes.consumedOfBudget', {
+            t('budgets.consumedOfAmount', {
               consumed: spokenMoney(status.consumedCents),
-              budget: spokenMoney(allowance),
+              amount: spokenMoney(allowance),
             })
           "
         />
@@ -55,13 +55,11 @@ const overrun = computed(() =>
       <span
         v-if="overrun > 0"
         class="tabular-nums text-error"
-        data-testid="envelope-overrun"
+        data-testid="budget-overrun"
       >
         <ConcealedText
-          :text="t('envelopes.overrun', { amount: money(overrun) })"
-          :spoken-text="
-            t('envelopes.overrun', { amount: spokenMoney(overrun) })
-          "
+          :text="t('budgets.overrun', { amount: money(overrun) })"
+          :spoken-text="t('budgets.overrun', { amount: spokenMoney(overrun) })"
         />
       </span>
     </div>

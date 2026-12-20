@@ -41,7 +41,7 @@ export const calendarMonthRoute = defineUserRoute({
   method: 'get',
   path: '/calendar/:month',
   summary:
-    'Days of one month: real operations and end-of-day balance in the past, planned occurrences, envelope shares and forecast balance up to the end of the horizon (CAL-01 to CAL-05)',
+    'Days of one month: real operations and end-of-day balance in the past, planned occurrences, budget shares and forecast balance up to the end of the horizon (CAL-01 to CAL-05)',
   tag,
   body: noBody,
   params: calendarMonthParamsSchema,

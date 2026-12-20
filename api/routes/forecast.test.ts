@@ -11,7 +11,7 @@ import {
   createOperation,
   createSavingsAccount,
   createSchedule,
-  envelopeBody,
+  budgetBody,
   expenseScheduleBody,
   signedInClient,
   transferBody,
@@ -134,7 +134,7 @@ describe('CAL-01 to CAL-05 calendar month', () => {
           },
         },
       ],
-      envelopeShares: [],
+      budgetShares: [],
     })
     expect(day(view.days, '2026-11-28')).toMatchObject({
       balanceCents: 245_000,
@@ -190,8 +190,8 @@ describe('CAL-01 to CAL-05 calendar month', () => {
       date: '2026-11-11',
       amountCents: -1_000,
     })
-    await user.post('/envelopes', {
-      ...envelopeBody(accountId, [groceries]),
+    await user.post('/budgets', {
+      ...budgetBody(accountId, [groceries]),
       monthlyAmountCents: 24_500,
     })
 
@@ -206,7 +206,7 @@ describe('CAL-01 to CAL-05 calendar month', () => {
       period: 'past',
       balanceCents: 95_000,
       occurrences: [],
-      envelopeShares: [],
+      budgetShares: [],
     })
     expect(
       day(view.days, '2026-11-05').operations.map(
@@ -217,7 +217,7 @@ describe('CAL-01 to CAL-05 calendar month', () => {
       period: 'today',
       balanceCents: 93_000,
       operations: [expect.objectContaining({ amountCents: -1_000 })],
-      envelopeShares: [
+      budgetShares: [
         expect.objectContaining({ label: 'Courses', amountCents: -1_000 }),
       ],
     })
@@ -323,7 +323,7 @@ describe('CAL-01 to CAL-05 calendar month', () => {
       balanceCents: null,
       operations: [],
       occurrences: [],
-      envelopeShares: [],
+      budgetShares: [],
     })
   })
 

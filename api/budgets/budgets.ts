@@ -1,20 +1,20 @@
 import { Op } from 'sequelize'
 import type { Transaction } from 'sequelize'
-import { createEnvelopeRequestSchema } from '@mint/shared/schemas/envelopes'
+import { createBudgetRequestSchema } from '@mint/shared/schemas/budgets'
 import { daysBetween, monthEnd, monthStart } from '@mint/shared/engines/dates'
 import {
-  envelopeCategoryIndex,
-  envelopeMonthOverride,
-  envelopeMonthStatus,
-} from '@mint/shared/engines/envelopes'
+  budgetCategoryIndex,
+  budgetMonthOverride,
+  budgetMonthStatus,
+} from '@mint/shared/engines/budgets'
 import type {
-  CreateEnvelopeRequest,
-  Envelope,
-  EnvelopeMonthLine,
-  EnvelopeMonthOverrideView,
-  EnvelopeMonthResponse,
-  EnvelopeMonthTotals,
-} from '@mint/shared/types/envelopes'
+  CreateBudgetRequest,
+  Budget,
+  BudgetMonthLine,
+  BudgetMonthOverrideView,
+  BudgetMonthResponse,
+  BudgetMonthTotals,
+} from '@mint/shared/types/budgets'
 import { findUserAccount } from '../accounts/accounts.js'
 import { findUserCategory } from '../categories/categories.js'
 import {
@@ -26,84 +26,81 @@ import {
 import { findUserPaymentMethod } from '../payment-methods/payment-methods.js'
 import {
   loadCategoryInputs,
-  loadEnvelopeCategoryIds,
-  loadEnvelopeMonthOverrides,
+  loadBudgetCategoryIds,
+  loadBudgetMonthOverrides,
   loadPaymentMethodsById,
-  toEnvelopeInput,
+  toBudgetInput,
   toOperationInput,
 } from '../planning/inputs.js'
-import type { EnvelopeSnapshot } from '../types/envelopes.js'
-import type {
-  EnvelopeModel,
-  EnvelopeMonthOverrideModel,
-} from '../types/models.js'
+import type { BudgetSnapshot } from '../types/budgets.js'
+import type { BudgetModel, BudgetMonthOverrideModel } from '../types/models.js'
 import type { DataAccess } from '../types/planning.js'
 
-export async function findUserEnvelope(
+export async function findUserBudget(
   data: DataAccess,
   userId: string,
   id: string,
   transaction?: Transaction,
-): Promise<EnvelopeModel> {
-  const envelope = await data.models.Envelope.findOne({
+): Promise<BudgetModel> {
+  const budget = await data.models.Budget.findOne({
     where: { id, userId },
     transaction,
   })
-  if (envelope === null) {
+  if (budget === null) {
     throw notFound()
   }
-  return envelope
+  return budget
 }
 
-export function toEnvelope(
-  envelope: EnvelopeModel,
+export function toBudget(
+  budget: BudgetModel,
   categoryIds: readonly string[],
-): Envelope {
+): Budget {
   return {
-    id: envelope.id,
-    label: envelope.label,
-    monthlyAmountCents: envelope.monthlyAmountCents,
-    accountId: envelope.accountId,
-    paymentMethodId: envelope.paymentMethodId,
-    carryOver: envelope.carryOver,
-    active: envelope.active,
+    id: budget.id,
+    label: budget.label,
+    monthlyAmountCents: budget.monthlyAmountCents,
+    accountId: budget.accountId,
+    paymentMethodId: budget.paymentMethodId,
+    carryOver: budget.carryOver,
+    active: budget.active,
     categoryIds: [...categoryIds],
-    createdAt: envelope.createdAt.toISOString(),
+    createdAt: budget.createdAt.toISOString(),
   }
 }
 
-export async function envelopeView(
+export async function budgetView(
   data: DataAccess,
-  envelope: EnvelopeModel,
+  budget: BudgetModel,
   transaction?: Transaction,
-): Promise<Envelope> {
-  const categoryIds = await loadEnvelopeCategoryIds(
+): Promise<Budget> {
+  const categoryIds = await loadBudgetCategoryIds(
     data,
-    [envelope.id],
+    [budget.id],
     transaction,
   )
-  return toEnvelope(envelope, categoryIds.get(envelope.id) ?? [])
+  return toBudget(budget, categoryIds.get(budget.id) ?? [])
 }
 
-export function parseEnvelopeFields(fields: unknown): CreateEnvelopeRequest {
-  const parsed = createEnvelopeRequestSchema.safeParse(fields)
+export function parseBudgetFields(fields: unknown): CreateBudgetRequest {
+  const parsed = createBudgetRequestSchema.safeParse(fields)
   if (!parsed.success) {
     throw validationFailed(toIssues(parsed.error))
   }
   return parsed.data
 }
 
-export function envelopeFieldsOf(
-  envelope: EnvelopeModel,
+export function budgetFieldsOf(
+  budget: BudgetModel,
   categoryIds: readonly string[],
-): CreateEnvelopeRequest {
+): CreateBudgetRequest {
   return {
-    label: envelope.label,
-    monthlyAmountCents: envelope.monthlyAmountCents,
-    accountId: envelope.accountId,
-    paymentMethodId: envelope.paymentMethodId,
-    carryOver: envelope.carryOver,
-    active: envelope.active,
+    label: budget.label,
+    monthlyAmountCents: budget.monthlyAmountCents,
+    accountId: budget.accountId,
+    paymentMethodId: budget.paymentMethodId,
+    carryOver: budget.carryOver,
+    active: budget.active,
     categoryIds: [...categoryIds],
   }
 }
@@ -121,11 +118,11 @@ async function ensureAccountUsable(
   }
 }
 
-export async function validateEnvelopeReferences(
+export async function validateBudgetReferences(
   data: DataAccess,
   userId: string,
-  fields: CreateEnvelopeRequest,
-  previous: EnvelopeSnapshot | null,
+  fields: CreateBudgetRequest,
+  previous: BudgetSnapshot | null,
   transaction?: Transaction,
 ): Promise<void> {
   if (fields.accountId !== null) {
@@ -133,7 +130,7 @@ export async function validateEnvelopeReferences(
       data,
       userId,
       fields.accountId,
-      previous?.envelope.accountId !== fields.accountId,
+      previous?.budget.accountId !== fields.accountId,
       transaction,
     )
   }
@@ -144,8 +141,7 @@ export async function validateEnvelopeReferences(
       fields.paymentMethodId,
       transaction,
     )
-    const isNewReference =
-      previous?.envelope.paymentMethodId !== paymentMethod.id
+    const isNewReference = previous?.budget.paymentMethodId !== paymentMethod.id
     if (isNewReference && paymentMethod.archivedAt !== null) {
       throw conflict('payment_method_archived')
     }
@@ -176,74 +172,74 @@ export async function validateEnvelopeReferences(
       throw conflict('category_archived')
     }
   }
-  const elsewhere = await data.models.EnvelopeCategory.count({
+  const elsewhere = await data.models.BudgetCategory.count({
     where: {
       userId,
       categoryId: { [Op.in]: fields.categoryIds },
       ...(previous === null
         ? {}
-        : { envelopeId: { [Op.ne]: previous.envelope.id } }),
+        : { budgetId: { [Op.ne]: previous.budget.id } }),
     },
     transaction,
   })
   if (elsewhere > 0) {
-    throw conflict('category_in_envelope')
+    throw conflict('category_in_budget')
   }
 }
 
-export async function replaceEnvelopeCategories(
+export async function replaceBudgetCategories(
   data: DataAccess,
   userId: string,
-  envelopeId: string,
+  budgetId: string,
   categoryIds: readonly string[],
   transaction: Transaction,
 ): Promise<void> {
-  await data.models.EnvelopeCategory.destroy({
-    where: { envelopeId, categoryId: { [Op.notIn]: [...categoryIds] } },
+  await data.models.BudgetCategory.destroy({
+    where: { budgetId, categoryId: { [Op.notIn]: [...categoryIds] } },
     transaction,
   })
-  const existing = await data.models.EnvelopeCategory.findAll({
-    where: { envelopeId },
+  const existing = await data.models.BudgetCategory.findAll({
+    where: { budgetId },
     transaction,
   })
   const kept = new Set(existing.map((row) => row.categoryId))
   for (const categoryId of categoryIds) {
     if (!kept.has(categoryId)) {
-      await data.models.EnvelopeCategory.create(
-        { userId, envelopeId, categoryId },
+      await data.models.BudgetCategory.create(
+        { userId, budgetId, categoryId },
         { transaction },
       )
     }
   }
 }
 
-export async function envelopeMonth(
+export async function budgetMonth(
   data: DataAccess,
   userId: string,
   month: string,
   today: string,
-): Promise<EnvelopeMonthResponse> {
+): Promise<BudgetMonthResponse> {
   const currentMonth = monthStart(today)
-  const envelopes = await data.models.Envelope.findAll({
+  const budgets = await data.models.Budget.findAll({
     where: { userId },
     order: [
       ['createdAt', 'ASC'],
       ['id', 'ASC'],
     ],
   })
-  const envelopeIds = envelopes.map((envelope) => envelope.id)
-  const categoryIds = await loadEnvelopeCategoryIds(data, envelopeIds)
-  const monthOverrides = await loadEnvelopeMonthOverrides(data, envelopeIds)
+  const budgetIds = budgets.map((budget) => budget.id)
+  const categoryIds = await loadBudgetCategoryIds(data, budgetIds)
+  const monthOverrides = await loadBudgetMonthOverrides(data, budgetIds)
   const paymentMethods = await loadPaymentMethodsById(data, userId)
-  const inputs = envelopes.map((envelope) =>
-    toEnvelopeInput(
-      envelope,
-      categoryIds.get(envelope.id) ?? [],
+  const inputs = budgets.map((budget) =>
+    toBudgetInput(
+      budget,
+      categoryIds.get(budget.id) ?? [],
       paymentMethods,
-      monthOverrides.get(envelope.id) ?? [],
+      monthOverrides.get(budget.id) ?? [],
     ),
   )
-  const index = envelopeCategoryIndex(
+  const index = budgetCategoryIndex(
     inputs,
     await loadCategoryInputs(data, userId),
   )
@@ -268,12 +264,12 @@ export async function envelopeMonth(
         ).map(toOperationInput)
   const remainingDays =
     month === currentMonth ? daysBetween(today, monthEnd(today)) + 1 : null
-  const lines = envelopes.flatMap((envelope, position): EnvelopeMonthLine[] => {
+  const lines = budgets.flatMap((budget, position): BudgetMonthLine[] => {
     const input = inputs[position]
-    if (input === undefined || !envelope.active) {
+    if (input === undefined || !budget.active) {
       return []
     }
-    const status = envelopeMonthStatus(
+    const status = budgetMonthStatus(
       month > currentMonth ? { ...input, carryOver: false } : input,
       month,
       operations,
@@ -281,10 +277,10 @@ export async function envelopeMonth(
     )
     return [
       {
-        envelope: toEnvelope(envelope, categoryIds.get(envelope.id) ?? []),
+        budget: toBudget(budget, categoryIds.get(budget.id) ?? []),
         status: {
-          budgetCents: status.budgetCents,
-          overridden: envelopeMonthOverride(input, month) !== null,
+          amountCents: status.amountCents,
+          overridden: budgetMonthOverride(input, month) !== null,
           carriedOverCents: status.carriedOverCents,
           consumedCents: status.consumedCents,
           availableCents: status.availableCents,
@@ -301,27 +297,25 @@ export async function envelopeMonth(
     currentMonth,
     remainingDays,
     lines,
-    totals: envelopeMonthTotals(lines),
-    inactive: envelopes
-      .filter((envelope) => !envelope.active)
-      .map((envelope) =>
-        toEnvelope(envelope, categoryIds.get(envelope.id) ?? []),
-      ),
+    totals: budgetMonthTotals(lines),
+    inactive: budgets
+      .filter((budget) => !budget.active)
+      .map((budget) => toBudget(budget, categoryIds.get(budget.id) ?? [])),
   }
 }
 
-export function envelopeMonthTotals(
-  lines: readonly EnvelopeMonthLine[],
-): EnvelopeMonthTotals {
-  return lines.reduce<EnvelopeMonthTotals>(
+export function budgetMonthTotals(
+  lines: readonly BudgetMonthLine[],
+): BudgetMonthTotals {
+  return lines.reduce<BudgetMonthTotals>(
     (totals, { status }) => ({
-      budgetCents: totals.budgetCents + status.budgetCents,
+      amountCents: totals.amountCents + status.amountCents,
       carriedOverCents: totals.carriedOverCents + status.carriedOverCents,
       consumedCents: totals.consumedCents + status.consumedCents,
       availableCents: totals.availableCents + status.availableCents,
     }),
     {
-      budgetCents: 0,
+      amountCents: 0,
       carriedOverCents: 0,
       consumedCents: 0,
       availableCents: 0,
@@ -329,54 +323,49 @@ export function envelopeMonthTotals(
   )
 }
 
-export function toEnvelopeMonthOverride(
-  override: EnvelopeMonthOverrideModel,
-): EnvelopeMonthOverrideView {
+export function toBudgetMonthOverride(
+  override: BudgetMonthOverrideModel,
+): BudgetMonthOverrideView {
   return {
-    envelopeId: override.envelopeId,
+    budgetId: override.budgetId,
     month: override.month,
     amountCents: override.amountCents,
   }
 }
 
-export async function setEnvelopeMonthAmount(
+export async function setBudgetMonthAmount(
   data: DataAccess,
   userId: string,
-  envelopeId: string,
+  budgetId: string,
   month: string,
   amountCents: number,
-): Promise<EnvelopeMonthOverrideView> {
+): Promise<BudgetMonthOverrideView> {
   return data.sequelize.transaction(async (transaction) => {
-    const envelope = await findUserEnvelope(
-      data,
-      userId,
-      envelopeId,
-      transaction,
-    )
-    const existing = await data.models.EnvelopeMonthOverride.findOne({
-      where: { envelopeId: envelope.id, month },
+    const budget = await findUserBudget(data, userId, budgetId, transaction)
+    const existing = await data.models.BudgetMonthOverride.findOne({
+      where: { budgetId: budget.id, month },
       transaction,
     })
     if (existing !== null) {
       await existing.update({ amountCents }, { transaction })
-      return toEnvelopeMonthOverride(existing)
+      return toBudgetMonthOverride(existing)
     }
-    const created = await data.models.EnvelopeMonthOverride.create(
-      { envelopeId: envelope.id, month, amountCents },
+    const created = await data.models.BudgetMonthOverride.create(
+      { budgetId: budget.id, month, amountCents },
       { transaction },
     )
-    return toEnvelopeMonthOverride(created)
+    return toBudgetMonthOverride(created)
   })
 }
 
-export async function removeEnvelopeMonthAmount(
+export async function removeBudgetMonthAmount(
   data: DataAccess,
   userId: string,
-  envelopeId: string,
+  budgetId: string,
   month: string,
 ): Promise<void> {
-  const envelope = await findUserEnvelope(data, userId, envelopeId)
-  await data.models.EnvelopeMonthOverride.destroy({
-    where: { envelopeId: envelope.id, month },
+  const budget = await findUserBudget(data, userId, budgetId)
+  await data.models.BudgetMonthOverride.destroy({
+    where: { budgetId: budget.id, month },
   })
 }

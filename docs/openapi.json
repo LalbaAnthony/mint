@@ -910,10 +910,10 @@
         "properties": {
           "operations": { "type": "integer" },
           "schedules": { "type": "integer" },
-          "envelopes": { "type": "integer" },
+          "budgets": { "type": "integer" },
           "rules": { "type": "integer" }
         },
-        "required": ["operations", "schedules", "envelopes", "rules"]
+        "required": ["operations", "schedules", "budgets", "rules"]
       },
       "PaymentMethodListResponse": {
         "type": "array",
@@ -1790,7 +1790,7 @@
         },
         "required": ["monthlyCents", "annualCents"]
       },
-      "EnvelopeMonthResponse": {
+      "BudgetMonthResponse": {
         "type": "object",
         "properties": {
           "month": { "type": "string", "format": "date" },
@@ -1798,12 +1798,12 @@
           "remainingDays": { "type": ["integer", "null"] },
           "lines": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/EnvelopeMonthLine" }
+            "items": { "$ref": "#/components/schemas/BudgetMonthLine" }
           },
-          "totals": { "$ref": "#/components/schemas/EnvelopeMonthTotals" },
+          "totals": { "$ref": "#/components/schemas/BudgetMonthTotals" },
           "inactive": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/Envelope" }
+            "items": { "$ref": "#/components/schemas/Budget" }
           }
         },
         "required": [
@@ -1815,15 +1815,15 @@
           "inactive"
         ]
       },
-      "EnvelopeMonthLine": {
+      "BudgetMonthLine": {
         "type": "object",
         "properties": {
-          "envelope": { "$ref": "#/components/schemas/Envelope" },
-          "status": { "$ref": "#/components/schemas/EnvelopeMonthStatus" }
+          "budget": { "$ref": "#/components/schemas/Budget" },
+          "status": { "$ref": "#/components/schemas/BudgetMonthStatus" }
         },
-        "required": ["envelope", "status"]
+        "required": ["budget", "status"]
       },
-      "Envelope": {
+      "Budget": {
         "type": "object",
         "properties": {
           "id": { "type": "string", "format": "uuid" },
@@ -1851,10 +1851,10 @@
           "createdAt"
         ]
       },
-      "EnvelopeMonthStatus": {
+      "BudgetMonthStatus": {
         "type": "object",
         "properties": {
-          "budgetCents": { "type": "integer" },
+          "amountCents": { "type": "integer" },
           "overridden": { "type": "boolean" },
           "carriedOverCents": { "type": "integer" },
           "consumedCents": { "type": "integer" },
@@ -1862,7 +1862,7 @@
           "availablePerDayCents": { "type": ["integer", "null"] }
         },
         "required": [
-          "budgetCents",
+          "amountCents",
           "overridden",
           "carriedOverCents",
           "consumedCents",
@@ -1870,22 +1870,22 @@
           "availablePerDayCents"
         ]
       },
-      "EnvelopeMonthTotals": {
+      "BudgetMonthTotals": {
         "type": "object",
         "properties": {
-          "budgetCents": { "type": "integer" },
+          "amountCents": { "type": "integer" },
           "carriedOverCents": { "type": "integer" },
           "consumedCents": { "type": "integer" },
           "availableCents": { "type": "integer" }
         },
         "required": [
-          "budgetCents",
+          "amountCents",
           "carriedOverCents",
           "consumedCents",
           "availableCents"
         ]
       },
-      "CreateEnvelopeRequest": {
+      "CreateBudgetRequest": {
         "type": "object",
         "properties": {
           "label": { "type": "string", "minLength": 1, "maxLength": 100 },
@@ -1915,7 +1915,7 @@
           "categoryIds"
         ]
       },
-      "UpdateEnvelopeRequest": {
+      "UpdateBudgetRequest": {
         "type": "object",
         "properties": {
           "label": { "type": "string", "minLength": 1, "maxLength": 100 },
@@ -1936,16 +1936,16 @@
           }
         }
       },
-      "EnvelopeMonthOverride": {
+      "BudgetMonthOverride": {
         "type": "object",
         "properties": {
-          "envelopeId": { "type": "string", "format": "uuid" },
+          "budgetId": { "type": "string", "format": "uuid" },
           "month": { "type": "string", "format": "date" },
           "amountCents": { "type": "integer" }
         },
-        "required": ["envelopeId", "month", "amountCents"]
+        "required": ["budgetId", "month", "amountCents"]
       },
-      "EnvelopeMonthAmountRequest": {
+      "BudgetMonthAmountRequest": {
         "type": "object",
         "properties": {
           "amountCents": {
@@ -2049,9 +2049,9 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/CalendarOccurrence" }
           },
-          "envelopeShares": {
+          "budgetShares": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/CalendarEnvelopeShare" }
+            "items": { "$ref": "#/components/schemas/CalendarBudgetShare" }
           }
         },
         "required": [
@@ -2060,7 +2060,7 @@
           "balanceCents",
           "operations",
           "occurrences",
-          "envelopeShares"
+          "budgetShares"
         ]
       },
       "CalendarDayPeriod": {
@@ -2094,15 +2094,15 @@
           "occurrence"
         ]
       },
-      "CalendarEnvelopeShare": {
+      "CalendarBudgetShare": {
         "type": "object",
         "properties": {
-          "envelopeId": { "type": "string", "format": "uuid" },
+          "budgetId": { "type": "string", "format": "uuid" },
           "label": { "type": "string" },
           "accountId": { "type": "string", "format": "uuid" },
           "amountCents": { "type": "integer" }
         },
-        "required": ["envelopeId", "label", "accountId", "amountCents"]
+        "required": ["budgetId", "label", "accountId", "amountCents"]
       },
       "RuleListResponse": {
         "type": "array",
@@ -3094,12 +3094,12 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/Schedule" }
           },
-          "envelopes": {
+          "budgets": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/SearchEnvelope" }
+            "items": { "$ref": "#/components/schemas/SearchBudget" }
           }
         },
-        "required": ["accounts", "operations", "schedules", "envelopes"]
+        "required": ["accounts", "operations", "schedules", "budgets"]
       },
       "SearchOperations": {
         "type": "object",
@@ -3112,18 +3112,18 @@
         },
         "required": ["items", "total"]
       },
-      "SearchEnvelope": {
+      "SearchBudget": {
         "type": "object",
         "properties": {
-          "envelope": { "$ref": "#/components/schemas/Envelope" },
+          "budget": { "$ref": "#/components/schemas/Budget" },
           "status": {
             "allOf": [
-              { "$ref": "#/components/schemas/EnvelopeMonthStatus" },
+              { "$ref": "#/components/schemas/BudgetMonthStatus" },
               { "type": ["object", "null"] }
             ]
           }
         },
-        "required": ["envelope", "status"]
+        "required": ["budget", "status"]
       }
     },
     "parameters": {}
@@ -5105,7 +5105,7 @@
         }
       },
       "delete": {
-        "summary": "Delete an account that no operation, schedule or envelope references, with its payment methods (CPT-07)",
+        "summary": "Delete an account that no operation, schedule or budget references, with its payment methods (CPT-07)",
         "tags": ["accounts"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -5145,7 +5145,7 @@
             }
           },
           "409": {
-            "description": "The account has operations, or schedules or envelopes reference it",
+            "description": "The account has operations, or schedules or budgets reference it",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -5275,7 +5275,7 @@
     },
     "/api/v1/accounts/{id}/usage": {
       "get": {
-        "summary": "Count the operations, schedules and envelopes referencing an account or its payment methods",
+        "summary": "Count the operations, schedules and budgets referencing an account or its payment methods",
         "tags": ["accounts"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -5527,7 +5527,7 @@
             }
           },
           "409": {
-            "description": "Operations, schedules or envelopes reference the payment method",
+            "description": "Operations, schedules or budgets reference the payment method",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -5657,7 +5657,7 @@
     },
     "/api/v1/payment-methods/{id}/usage": {
       "get": {
-        "summary": "Count the operations, schedules and envelopes referencing a payment method",
+        "summary": "Count the operations, schedules and budgets referencing a payment method",
         "tags": ["payment-methods"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -5921,7 +5921,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a category and its subcategories, system ones excepted; a used category needs a replacement of the same kind that takes over its operations, schedules and envelope (CAT-07)",
+        "summary": "Delete a category and its subcategories, system ones excepted; a used category needs a replacement of the same kind that takes over its operations, schedules and budget (CAT-07)",
         "tags": ["categories"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -6105,7 +6105,7 @@
     },
     "/api/v1/categories/{id}/usage": {
       "get": {
-        "summary": "Count the operations, schedules and envelope memberships of a category and its subcategories (CAT-07)",
+        "summary": "Count the operations, schedules and budget memberships of a category and its subcategories (CAT-07)",
         "tags": ["categories"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -7515,10 +7515,10 @@
         }
       }
     },
-    "/api/v1/envelopes": {
+    "/api/v1/budgets": {
       "get": {
-        "summary": "Budget, carry-over, consumption and availability of each active envelope for one month, the current one by default, with their totals (ENV-03 to ENV-08)",
-        "tags": ["envelopes"],
+        "summary": "Amount, carry-over, consumption and availability of each active budget for one month, the current one by default, with their totals (BUD-03 to BUD-08)",
+        "tags": ["budgets"],
         "security": [{ "session": [] }],
         "parameters": [
           {
@@ -7530,12 +7530,10 @@
         ],
         "responses": {
           "200": {
-            "description": "Envelopes of the month",
+            "description": "Budgets of the month",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeMonthResponse"
-                }
+                "schema": { "$ref": "#/components/schemas/BudgetMonthResponse" }
               }
             }
           },
@@ -7558,8 +7556,8 @@
         }
       },
       "post": {
-        "summary": "Create an envelope on expense categories, debited on a default account or payment method (ENV-01)",
-        "tags": ["envelopes"],
+        "summary": "Create a budget on expense categories, debited on a default account or payment method (BUD-01)",
+        "tags": ["budgets"],
         "security": [{ "session": [] }],
         "parameters": [
           {
@@ -7577,16 +7575,16 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateEnvelopeRequest" }
+              "schema": { "$ref": "#/components/schemas/CreateBudgetRequest" }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Envelope created",
+            "description": "Budget created",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Envelope" }
+                "schema": { "$ref": "#/components/schemas/Budget" }
               }
             }
           },
@@ -7607,7 +7605,7 @@
             }
           },
           "404": {
-            "description": "Unknown envelope, account, payment method or category",
+            "description": "Unknown budget, account, payment method or category",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -7615,7 +7613,7 @@
             }
           },
           "409": {
-            "description": "Archived account, payment method or category newly referenced, or category already in another envelope",
+            "description": "Archived account, payment method or category newly referenced, or category already in another budget",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -7625,10 +7623,10 @@
         }
       }
     },
-    "/api/v1/envelopes/{id}": {
+    "/api/v1/budgets/{id}": {
       "patch": {
-        "summary": "Modify an envelope, its categories included",
-        "tags": ["envelopes"],
+        "summary": "Modify a budget, its categories included",
+        "tags": ["budgets"],
         "security": [{ "session": [] }],
         "parameters": [
           {
@@ -7652,16 +7650,16 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UpdateEnvelopeRequest" }
+              "schema": { "$ref": "#/components/schemas/UpdateBudgetRequest" }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Envelope modified",
+            "description": "Budget modified",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Envelope" }
+                "schema": { "$ref": "#/components/schemas/Budget" }
               }
             }
           },
@@ -7682,7 +7680,7 @@
             }
           },
           "404": {
-            "description": "Unknown envelope, account, payment method or category",
+            "description": "Unknown budget, account, payment method or category",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -7690,7 +7688,7 @@
             }
           },
           "409": {
-            "description": "Archived account, payment method or category newly referenced, or category already in another envelope",
+            "description": "Archived account, payment method or category newly referenced, or category already in another budget",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -7700,8 +7698,8 @@
         }
       },
       "delete": {
-        "summary": "Delete an envelope and its category memberships",
-        "tags": ["envelopes"],
+        "summary": "Delete a budget and its category memberships",
+        "tags": ["budgets"],
         "security": [{ "session": [] }],
         "parameters": [
           {
@@ -7722,7 +7720,7 @@
           }
         ],
         "responses": {
-          "204": { "description": "Envelope deleted" },
+          "204": { "description": "Budget deleted" },
           "401": {
             "description": "No valid session",
             "content": {
@@ -7732,7 +7730,7 @@
             }
           },
           "404": {
-            "description": "Unknown envelope, account, payment method or category",
+            "description": "Unknown budget, account, payment method or category",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -7742,10 +7740,10 @@
         }
       }
     },
-    "/api/v1/envelopes/{id}/months/{month}": {
+    "/api/v1/budgets/{id}/months/{month}": {
       "post": {
-        "summary": "Set the amount of an envelope for one month, possibly zero, without changing its monthly amount (ENV-07)",
-        "tags": ["envelopes"],
+        "summary": "Set the amount of a budget for one month, possibly zero, without changing its monthly amount (BUD-07)",
+        "tags": ["budgets"],
         "security": [{ "session": [] }],
         "parameters": [
           {
@@ -7776,7 +7774,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EnvelopeMonthAmountRequest"
+                "$ref": "#/components/schemas/BudgetMonthAmountRequest"
               }
             }
           }
@@ -7786,9 +7784,7 @@
             "description": "Amount of the month set",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeMonthOverride"
-                }
+                "schema": { "$ref": "#/components/schemas/BudgetMonthOverride" }
               }
             }
           },
@@ -7809,7 +7805,7 @@
             }
           },
           "404": {
-            "description": "Unknown envelope, or month not the first day of one",
+            "description": "Unknown budget, or month not the first day of one",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -7819,8 +7815,8 @@
         }
       },
       "delete": {
-        "summary": "Remove the amount of an envelope for one month, which goes back to its monthly amount (ENV-07)",
-        "tags": ["envelopes"],
+        "summary": "Remove the amount of a budget for one month, which goes back to its monthly amount (BUD-07)",
+        "tags": ["budgets"],
         "security": [{ "session": [] }],
         "parameters": [
           {
@@ -7857,7 +7853,7 @@
             }
           },
           "404": {
-            "description": "Unknown envelope, or month not the first day of one",
+            "description": "Unknown budget, or month not the first day of one",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }
@@ -7934,7 +7930,7 @@
     },
     "/api/v1/calendar/{month}": {
       "get": {
-        "summary": "Days of one month: real operations and end-of-day balance in the past, planned occurrences, envelope shares and forecast balance up to the end of the horizon (CAL-01 to CAL-05)",
+        "summary": "Days of one month: real operations and end-of-day balance in the past, planned occurrences, budget shares and forecast balance up to the end of the horizon (CAL-01 to CAL-05)",
         "tags": ["forecast"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -10350,7 +10346,7 @@
     },
     "/api/v1/dashboard/monthly": {
       "get": {
-        "summary": "Incomes and expenses per month: the 12 last months in real, the current month completed by its planned rest, the months of the horizon planned (occurrences and envelopes), internal transfers excluded (DSH-03)",
+        "summary": "Incomes and expenses per month: the 12 last months in real, the current month completed by its planned rest, the months of the horizon planned (occurrences and budgets), internal transfers excluded (DSH-03)",
         "tags": ["dashboard"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -10393,7 +10389,7 @@
     },
     "/api/v1/search": {
       "get": {
-        "summary": "Search the accounts, operations, schedules and envelopes by text, case and accent insensitive, or by exact amount, with the values of their views; operations come in batches (RCH-01 to RCH-07)",
+        "summary": "Search the accounts, operations, schedules and budgets by text, case and accent insensitive, or by exact amount, with the values of their views; operations come in batches (RCH-01 to RCH-07)",
         "tags": ["search"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -10437,7 +10433,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Matching accounts, one batch of matching operations with their total, matching schedules and envelopes",
+            "description": "Matching accounts, one batch of matching operations with their total, matching schedules and budgets",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/SearchResponse" }

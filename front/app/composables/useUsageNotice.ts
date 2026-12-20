@@ -17,8 +17,8 @@ export function useUsageNotice() {
       usage.schedules > 0
         ? t('usage.schedules', { n: usage.schedules }, usage.schedules)
         : null,
-      usage.envelopes > 0
-        ? t('usage.envelopes', { n: usage.envelopes }, usage.envelopes)
+      usage.budgets > 0
+        ? t('usage.budgets', { n: usage.budgets }, usage.budgets)
         : null,
       usage.rules > 0
         ? t('usage.rules', { n: usage.rules }, usage.rules)
@@ -42,7 +42,7 @@ export function useUsageNotice() {
         description: t('accounts.deleteBlockedOperations', { name }),
       }
     }
-    if (usage.schedules + usage.envelopes + usage.rules > 0) {
+    if (usage.schedules + usage.budgets + usage.rules > 0) {
       return {
         blocked: true,
         description: t('accounts.deleteBlockedUsage', {
@@ -61,7 +61,7 @@ export function useUsageNotice() {
     if (usage === null) {
       return { blocked: true, description: t('usage.checking') }
     }
-    if (usage.operations + usage.schedules + usage.envelopes > 0) {
+    if (usage.operations + usage.schedules + usage.budgets > 0) {
       return {
         blocked: true,
         description: t('paymentMethods.deleteBlocked', {

@@ -68,15 +68,15 @@ export const exportLabels: ExportLabelSet = {
           'Active',
         ],
       },
-      envelopes: {
-        file: 'enveloppes.csv',
+      budgets: {
+        file: 'budgets.csv',
         headers: [
           'Libellé',
           'Montant mensuel',
           'Catégories',
           'Compte ou moyen de paiement',
           'Report du reliquat',
-          'Active',
+          'Actif',
         ],
       },
       categories: {
@@ -184,8 +184,8 @@ export const exportLabels: ExportLabelSet = {
           'Active',
         ],
       },
-      envelopes: {
-        file: 'envelopes.csv',
+      budgets: {
+        file: 'budgets.csv',
         headers: [
           'Label',
           'Monthly amount',

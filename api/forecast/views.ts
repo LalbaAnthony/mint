@@ -30,11 +30,11 @@ import {
   loadAccountInputs,
   loadCategoryInputs,
   loadInterestCategoryId,
-  loadEnvelopeCategoryIds,
-  loadEnvelopeMonthOverrides,
+  loadBudgetCategoryIds,
+  loadBudgetMonthOverrides,
   loadPaymentMethodsById,
   loadScheduleInputs,
-  toEnvelopeInput,
+  toBudgetInput,
   toOperationInput,
 } from '../planning/inputs.js'
 import type { ForecastData, ForecastScope } from '../types/forecast.js'
@@ -47,16 +47,16 @@ export async function loadForecastData(
   data: DataAccess,
   userId: string,
 ): Promise<ForecastData> {
-  const envelopes = await data.models.Envelope.findAll({
+  const budgets = await data.models.Budget.findAll({
     where: { userId },
     order: [
       ['createdAt', 'ASC'],
       ['id', 'ASC'],
     ],
   })
-  const envelopeIds = envelopes.map((envelope) => envelope.id)
-  const categoryIds = await loadEnvelopeCategoryIds(data, envelopeIds)
-  const monthOverrides = await loadEnvelopeMonthOverrides(data, envelopeIds)
+  const budgetIds = budgets.map((budget) => budget.id)
+  const categoryIds = await loadBudgetCategoryIds(data, budgetIds)
+  const monthOverrides = await loadBudgetMonthOverrides(data, budgetIds)
   const paymentMethods = await loadPaymentMethodsById(data, userId)
   const transactions = await data.models.Transaction.findAll({
     where: { userId },
@@ -65,12 +65,12 @@ export async function loadForecastData(
     accounts: await loadAccountInputs(data, userId),
     operations: transactions.map(toOperationInput),
     schedules: await loadScheduleInputs(data, userId),
-    envelopes: envelopes.map((envelope) =>
-      toEnvelopeInput(
-        envelope,
-        categoryIds.get(envelope.id) ?? [],
+    budgets: budgets.map((budget) =>
+      toBudgetInput(
+        budget,
+        categoryIds.get(budget.id) ?? [],
         paymentMethods,
-        monthOverrides.get(envelope.id) ?? [],
+        monthOverrides.get(budget.id) ?? [],
       ),
     ),
     categories: await loadCategoryInputs(data, userId),
@@ -264,10 +264,10 @@ function plannedContent(
   scope: ForecastScope,
   forecast: Forecast,
   date: string,
-): Pick<CalendarDay, 'occurrences' | 'envelopeShares'> {
-  const content: Pick<CalendarDay, 'occurrences' | 'envelopeShares'> = {
+): Pick<CalendarDay, 'occurrences' | 'budgetShares'> {
+  const content: Pick<CalendarDay, 'occurrences' | 'budgetShares'> = {
     occurrences: [],
-    envelopeShares: [],
+    budgetShares: [],
   }
   for (const { accountId, flow } of flowsOfDay(scope, forecast, date)) {
     if (flow.source === 'occurrence') {
@@ -293,9 +293,9 @@ function plannedContent(
           editable: !flow.system && flow.effectiveDate > scope.today,
         },
       })
-    } else if (flow.source === 'envelope') {
-      content.envelopeShares.push({
-        envelopeId: flow.envelopeId,
+    } else if (flow.source === 'budget') {
+      content.budgetShares.push({
+        budgetId: flow.budgetId,
         label: flow.label,
         accountId,
         amountCents: flow.amountCents,
@@ -379,7 +379,7 @@ export async function calendarMonth(
     const planned =
       period === 'today' || period === 'future'
         ? plannedContent(scope, forecast, date)
-        : { occurrences: [], envelopeShares: [] }
+        : { occurrences: [], budgetShares: [] }
     return {
       date,
       period,

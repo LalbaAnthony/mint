@@ -255,7 +255,7 @@ export const categoryUsageRoute = defineUserRoute({
   method: 'get',
   path: '/categories/:id/usage',
   summary:
-    'Count the operations, schedules and envelope memberships of a category and its subcategories (CAT-07)',
+    'Count the operations, schedules and budget memberships of a category and its subcategories (CAT-07)',
   tag,
   body: noBody,
   params: resourceIdParamsSchema,
@@ -274,7 +274,7 @@ export const deleteCategoryRoute = defineUserRoute({
   method: 'delete',
   path: '/categories/:id',
   summary:
-    'Delete a category and its subcategories, system ones excepted; a used category needs a replacement of the same kind that takes over its operations, schedules and envelope (CAT-07)',
+    'Delete a category and its subcategories, system ones excepted; a used category needs a replacement of the same kind that takes over its operations, schedules and budget (CAT-07)',
   tag,
   body: noBody,
   params: resourceIdParamsSchema,

@@ -75,7 +75,7 @@ export async function accountUsage(
       },
       transaction,
     }),
-    envelopes: await data.models.Envelope.count({
+    budgets: await data.models.Budget.count({
       where: { userId, [Op.or]: [{ accountId }, ...throughPaymentMethod] },
       transaction,
     }),
@@ -99,7 +99,7 @@ export async function paymentMethodUsage(
   return {
     operations: await data.models.Transaction.count({ where, transaction }),
     schedules: await data.models.Schedule.count({ where, transaction }),
-    envelopes: await data.models.Envelope.count({ where, transaction }),
+    budgets: await data.models.Budget.count({ where, transaction }),
     rules: 0,
   }
 }
@@ -114,7 +114,7 @@ export async function categoryUsage(
   return {
     operations: await data.models.Transaction.count({ where, transaction }),
     schedules: await data.models.Schedule.count({ where, transaction }),
-    envelopes: await data.models.EnvelopeCategory.count({ where, transaction }),
+    budgets: await data.models.BudgetCategory.count({ where, transaction }),
     rules: await data.models.CategorizationRule.count({
       where: { userId, actionCategoryId: { [Op.in]: [...categoryIds] } },
       transaction,
@@ -123,5 +123,5 @@ export async function categoryUsage(
 }
 
 export function isUsed(usage: UsageCounts): boolean {
-  return usage.operations + usage.schedules + usage.envelopes + usage.rules > 0
+  return usage.operations + usage.schedules + usage.budgets + usage.rules > 0
 }

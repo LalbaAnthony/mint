@@ -2,15 +2,15 @@ import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SearchResponse } from '@mint/shared/types/search'
 import AccountsPage from '~/pages/accounts/index.vue'
-import EnvelopesPage from '~/pages/envelopes/index.vue'
+import BudgetsPage from '~/pages/budgets/index.vue'
 import SearchPage from '~/pages/search/index.vue'
 import GlobalSearchModal from '~/components/GlobalSearchModal.vue'
 import { installFakeApi } from '../fake-api'
 import {
   account,
   card,
-  envelopeLine,
-  envelopeMonth,
+  budgetLine,
+  budgetMonth,
   euros,
   fillInput,
   findInBody,
@@ -32,7 +32,7 @@ const initialWidth = window.innerWidth
 const mounted: { unmount: () => void }[] = []
 
 const archivedId = '00000000-0000-4000-8000-0000000000a9'
-const inactiveEnvelopeId = '00000000-0000-4000-8000-0000000000f9'
+const inactiveBudgetId = '00000000-0000-4000-8000-0000000000f9'
 
 function searchResponse(
   overrides: Partial<SearchResponse> = {},
@@ -41,7 +41,7 @@ function searchResponse(
     accounts: [],
     operations: { items: [], total: 0 },
     schedules: [],
-    envelopes: [],
+    budgets: [],
     ...overrides,
   }
 }
@@ -236,19 +236,16 @@ describe('search results page (RCH-04 to RCH-07)', () => {
             }),
           ],
           operations: { items: [operation()], total: 1 },
-          schedules: [
-            schedule(),
-            schedule({ id: ids.envelope, active: false }),
-          ],
-          envelopes: [
+          schedules: [schedule(), schedule({ id: ids.budget, active: false })],
+          budgets: [
             {
-              envelope: envelopeLine(12_000).envelope,
-              status: envelopeLine(12_000).status,
+              budget: budgetLine(12_000).budget,
+              status: budgetLine(12_000).status,
             },
             {
-              envelope: {
-                ...envelopeLine(0).envelope,
-                id: inactiveEnvelopeId,
+              budget: {
+                ...budgetLine(0).budget,
+                id: inactiveBudgetId,
                 active: false,
               },
               status: null,
@@ -262,19 +259,14 @@ describe('search results page (RCH-04 to RCH-07)', () => {
 
     await vi.waitFor(() => {
       expect(
-        wrapper.find('[data-testid="search-section-envelopes"]').exists(),
+        wrapper.find('[data-testid="search-section-budgets"]').exists(),
       ).toBe(true)
     })
     expect(
       wrapper
         .findAll('[data-testid^="search-section-"] h2')
         .map((title) => title.text()),
-    ).toEqual([
-      'Comptes (2)',
-      'Opérations (1)',
-      'Échéances (2)',
-      'Enveloppes (2)',
-    ])
+    ).toEqual(['Comptes (2)', 'Opérations (1)', 'Échéances (2)', 'Budgets (2)'])
     expect(
       wrapper.get(`[data-testid="search-account-${ids.current}"]`).text(),
     ).toContain(euros(95_500))
@@ -292,19 +284,15 @@ describe('search results page (RCH-04 to RCH-07)', () => {
     }).format(new Date('2027-01-25T00:00:00Z'))
     expect(subscription.text()).toContain(`prochaine le ${nextDate}`)
     expect(
-      wrapper.get(`[data-testid="search-schedule-${ids.envelope}"]`).text(),
+      wrapper.get(`[data-testid="search-schedule-${ids.budget}"]`).text(),
     ).toContain('Inactive')
-    const envelope = wrapper.get(
-      `[data-testid="search-envelope-${ids.envelope}"]`,
-    )
-    expect(envelope.text()).toContain(euros(18_000))
-    expect(envelope.find('[data-testid="envelope-progress"]').exists()).toBe(
-      true,
-    )
+    const budget = wrapper.get(`[data-testid="search-budget-${ids.budget}"]`)
+    expect(budget.text()).toContain(euros(18_000))
+    expect(budget.find('[data-testid="budget-progress"]').exists()).toBe(true)
     const inactive = wrapper.get(
-      `[data-testid="search-envelope-${inactiveEnvelopeId}"]`,
+      `[data-testid="search-budget-${inactiveBudgetId}"]`,
     )
-    expect(inactive.text()).toContain('Inactive')
+    expect(inactive.text()).toContain('Inactif')
     expect(inactive.text()).toContain(euros(30_000))
   })
 
@@ -478,41 +466,41 @@ describe('links from the search (RCH-06)', () => {
     })
   })
 
-  it('rings the linked envelope of the current month, inactive ones in their open section', async () => {
+  it('rings the linked budget of the current month, inactive ones in their open section', async () => {
     setViewportWidth(375)
     const inactive = {
-      ...envelopeLine(0).envelope,
-      id: inactiveEnvelopeId,
+      ...budgetLine(0).budget,
+      id: inactiveBudgetId,
       active: false,
     }
     installFakeApi(fetchMock, {
       ...referentialHandlers(),
-      'GET /envelopes': () => ({
-        ...envelopeMonth([envelopeLine(12_000)]),
+      'GET /budgets': () => ({
+        ...budgetMonth([budgetLine(12_000)]),
         inactive: [inactive],
       }),
     })
 
-    const active = await mountInApp(EnvelopesPage, {
-      route: `/envelopes?envelope=${ids.envelope}`,
+    const active = await mountInApp(BudgetsPage, {
+      route: `/budgets?budget=${ids.budget}`,
     })
     mounted.push(active)
     await vi.waitFor(() => {
       expect(
-        active.get(`[data-testid="envelope-${ids.envelope}"]`).classes(),
+        active.get(`[data-testid="budget-${ids.budget}"]`).classes(),
       ).toContain('ring-primary')
     })
     active.unmount()
     mounted.splice(0)
 
-    const wrapper = await mountInApp(EnvelopesPage, {
-      route: `/envelopes?envelope=${inactiveEnvelopeId}`,
+    const wrapper = await mountInApp(BudgetsPage, {
+      route: `/budgets?budget=${inactiveBudgetId}`,
     })
     mounted.push(wrapper)
     await vi.waitFor(() => {
       expect(
         wrapper
-          .find(`[data-testid="inactive-envelope-${inactiveEnvelopeId}"]`)
+          .find(`[data-testid="inactive-budget-${inactiveBudgetId}"]`)
           .classes(),
       ).toContain('ring-primary')
     })

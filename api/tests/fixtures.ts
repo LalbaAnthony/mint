@@ -1,7 +1,7 @@
 import { expect } from 'vitest'
 import type { CreateAccountRequest } from '@mint/shared/types/accounts'
 import type { EditableCategoryKind } from '@mint/shared/types/categories'
-import type { CreateEnvelopeRequest } from '@mint/shared/types/envelopes'
+import type { CreateBudgetRequest } from '@mint/shared/types/budgets'
 import type {
   CreateOperationRequest,
   CreateTransferRequest,
@@ -218,11 +218,11 @@ export async function createSchedule(
   return readId(response.body)
 }
 
-export function envelopeBody(
+export function budgetBody(
   accountId: string,
   categoryIds: string[],
-  overrides: Partial<CreateEnvelopeRequest> = {},
-): CreateEnvelopeRequest {
+  overrides: Partial<CreateBudgetRequest> = {},
+): CreateBudgetRequest {
   return {
     label: 'Courses',
     monthlyAmountCents: 30_000,

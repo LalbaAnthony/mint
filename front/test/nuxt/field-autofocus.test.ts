@@ -321,7 +321,7 @@ describe('form autofocus in the modals (CHG-69)', () => {
       [`GET /categories/${ids.groceries}/usage`]: () => ({
         operations: 4,
         schedules: 0,
-        envelopes: 0,
+        budgets: 0,
         rules: 0,
       }),
     })

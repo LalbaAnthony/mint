@@ -1,6 +1,6 @@
 # Mint
 
-Application web progressive de gestion de finances personnelles : comptes et placements, échéances, enveloppes budgétaires, solde prévisionnel jour par jour, import bancaire et rapprochement. Front Nuxt, API Express, PostgreSQL, dans un seul dépôt en npm workspaces (`front/`, `api/`, `shared/`).
+Application web progressive de gestion de finances personnelles : comptes et placements, échéances, budgets, solde prévisionnel jour par jour, import bancaire et rapprochement. Front Nuxt, API Express, PostgreSQL, dans un seul dépôt en npm workspaces (`front/`, `api/`, `shared/`).
 
 ## Prérequis
 
@@ -52,7 +52,7 @@ Les règles contrôlées sont celles de la section 7.5 du cahier des charges (CO
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
 | [docs/specifications.md](docs/specifications.md)       | cahier des charges : exigences, user stories, modèle de données, lots                  |
 | [docs/graphic-charter.md](docs/graphic-charter.md)     | charte graphique et règles d'interface                                                 |
-| [docs/calculation-rules.md](docs/calculation-rules.md) | règles de calcul : prévision, exécution, rapprochement, enveloppes, intérêts           |
+| [docs/calculation-rules.md](docs/calculation-rules.md) | règles de calcul : prévision, exécution, rapprochement, budgets, intérêts              |
 | [docs/development.md](docs/development.md)             | environnement local, jeu de données, tests                                             |
 | [docs/deployment.md](docs/deployment.md)               | CI/CD, secrets, VPS, Apache, déploiement, retour arrière, administrateurs, sauvegardes |
 | [docs/adr/](docs/adr/)                                 | décisions d'architecture, une par fichier                                              |

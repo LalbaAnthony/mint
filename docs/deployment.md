@@ -106,6 +106,7 @@ Si une étape échoue avant le point 6, les conteneurs en place continuent de to
 Actions, workflow `rollback`, Run workflow, puis saisir le SHA complet d'un commit de `main` déjà publié par une release. Le workflow redéploie ses images avec le `docker-compose.yml` de ce commit et les secrets actuels.
 
 - Les migrations déjà appliquées ne sont pas annulées : l'ancienne version doit tolérer le schéma courant.
+- Exception, la migration `0032-rename-to-budgets` (ADR 0048) : une version antérieure ne trouve plus les tables des budgets. Avant de lancer le workflow vers un tel SHA, l'annuler sur le VPS, dans le dossier de déploiement, avec l'image encore en place : `docker compose run --rm api node dist/db/migrate.js down --to 0032-rename-to-budgets`. La commande annule aussi les migrations postérieures à 0032, avec les données de leurs colonnes et tables. Jusqu'à la fin du workflow, les vues qui lisent les budgets échouent.
 - Un SHA jamais publié échoue au pull, sans rien modifier sur le VPS.
 - Le run mensuel republie le tag du dernier commit de `main` : un retour arrière vers ce SHA redéploie sa reconstruction la plus récente, la précédente n'est plus disponible sur Docker Hub.
 - Un retour arrière lancé pendant qu'une release est en cours de contrôles ou de tests est écrasé par cette release quand elle arrive au déploiement.

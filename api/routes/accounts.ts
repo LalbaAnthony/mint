@@ -274,7 +274,7 @@ export const accountUsageRoute = defineUserRoute({
   method: 'get',
   path: '/accounts/:id/usage',
   summary:
-    'Count the operations, schedules and envelopes referencing an account or its payment methods',
+    'Count the operations, schedules and budgets referencing an account or its payment methods',
   tag,
   body: noBody,
   params: resourceIdParamsSchema,
@@ -292,7 +292,7 @@ export const deleteAccountRoute = defineUserRoute({
   method: 'delete',
   path: '/accounts/:id',
   summary:
-    'Delete an account that no operation, schedule or envelope references, with its payment methods (CPT-07)',
+    'Delete an account that no operation, schedule or budget references, with its payment methods (CPT-07)',
   tag,
   body: noBody,
   params: resourceIdParamsSchema,
@@ -300,7 +300,7 @@ export const deleteAccountRoute = defineUserRoute({
     204: { description: 'Account and its payment methods deleted' },
     ...resourceErrors,
     409: errorResponse(
-      'The account has operations, or schedules or envelopes reference it',
+      'The account has operations, or schedules or budgets reference it',
     ),
   },
   handle: async ({ app, user, params }) => {
@@ -315,7 +315,7 @@ export const deleteAccountRoute = defineUserRoute({
       if (usage.operations > 0) {
         throw conflict('account_has_operations')
       }
-      if (usage.schedules + usage.envelopes + usage.rules > 0) {
+      if (usage.schedules + usage.budgets + usage.rules > 0) {
         throw conflict('account_in_use')
       }
       await app.models.PaymentMethod.destroy({

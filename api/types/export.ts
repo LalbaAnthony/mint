@@ -4,9 +4,9 @@ import type {
   AccountStatementModel,
   CategorizationRuleModel,
   CategoryModel,
-  EnvelopeCategoryModel,
-  EnvelopeModel,
-  EnvelopeMonthOverrideModel,
+  BudgetCategoryModel,
+  BudgetModel,
+  BudgetMonthOverrideModel,
   ImportBatchModel,
   ImportMappingModel,
   InterestRateModel,
@@ -38,7 +38,7 @@ export type CsvTableKey =
   | 'accounts'
   | 'operations'
   | 'schedules'
-  | 'envelopes'
+  | 'budgets'
   | 'categories'
   | 'tags'
   | 'rules'
@@ -73,9 +73,9 @@ export type ExportUserData = {
   schedules: ScheduleModel[]
   scheduleTags: ScheduleTagModel[]
   scheduleOccurrences: ScheduleOccurrenceModel[]
-  envelopes: EnvelopeModel[]
-  envelopeCategories: EnvelopeCategoryModel[]
-  envelopeMonthOverrides: EnvelopeMonthOverrideModel[]
+  budgets: BudgetModel[]
+  budgetCategories: BudgetCategoryModel[]
+  budgetMonthOverrides: BudgetMonthOverrideModel[]
   rules: CategorizationRuleModel[]
   importMappings: ImportMappingModel[]
   imports: ImportBatchModel[]

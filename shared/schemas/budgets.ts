@@ -2,11 +2,11 @@ import { z } from 'zod'
 import { isoDateSchema, labelSchema, maxAmountCents } from './common.js'
 import { positiveAmountCentsSchema } from './operations.js'
 
-export const maxEnvelopeCategories = 50
+export const maxBudgetCategories = 50
 
 const optionalIdSchema = z.uuid({ error: 'invalid' }).nullable()
 
-export const envelopeFieldsSchema = z.object({
+export const budgetFieldsSchema = z.object({
   label: labelSchema,
   monthlyAmountCents: positiveAmountCentsSchema,
   accountId: optionalIdSchema,
@@ -16,31 +16,31 @@ export const envelopeFieldsSchema = z.object({
   categoryIds: z
     .array(z.uuid({ error: 'invalid' }), { error: 'required' })
     .min(1, { error: 'required' })
-    .max(maxEnvelopeCategories, { error: 'too_long' })
+    .max(maxBudgetCategories, { error: 'too_long' })
     .refine((ids) => new Set(ids).size === ids.length, {
       error: 'duplicate',
     }),
 })
 
-export function defaultAccountIssue(envelope: {
+export function defaultAccountIssue(budget: {
   accountId: string | null
   paymentMethodId: string | null
 }): boolean {
-  return (envelope.accountId === null) === (envelope.paymentMethodId === null)
+  return (budget.accountId === null) === (budget.paymentMethodId === null)
 }
 
-export const createEnvelopeRequestSchema = envelopeFieldsSchema
-  .refine((envelope) => !defaultAccountIssue(envelope), {
+export const createBudgetRequestSchema = budgetFieldsSchema
+  .refine((budget) => !defaultAccountIssue(budget), {
     error: 'payment_or_account_required',
     path: ['accountId'],
   })
-  .meta({ id: 'CreateEnvelopeRequest' })
+  .meta({ id: 'CreateBudgetRequest' })
 
-export const updateEnvelopeRequestSchema = envelopeFieldsSchema
+export const updateBudgetRequestSchema = budgetFieldsSchema
   .partial()
-  .meta({ id: 'UpdateEnvelopeRequest' })
+  .meta({ id: 'UpdateBudgetRequest' })
 
-export const envelopeSchema = z
+export const budgetSchema = z
   .object({
     id: z.uuid(),
     label: z.string(),
@@ -52,23 +52,23 @@ export const envelopeSchema = z
     categoryIds: z.array(z.uuid()),
     createdAt: z.iso.datetime(),
   })
-  .meta({ id: 'Envelope' })
+  .meta({ id: 'Budget' })
 
 export const monthSchema = isoDateSchema.refine(
   (date) => date.endsWith('-01'),
   { error: 'invalid_month' },
 )
 
-export const envelopeMonthQuerySchema = z
+export const budgetMonthQuerySchema = z
   .object({ month: monthSchema.optional() })
-  .meta({ id: 'EnvelopeMonthQuery' })
+  .meta({ id: 'BudgetMonthQuery' })
 
-export const envelopeMonthParamsSchema = z.object({
+export const budgetMonthParamsSchema = z.object({
   id: z.uuid(),
   month: monthSchema,
 })
 
-export const envelopeMonthAmountRequestSchema = z
+export const budgetMonthAmountRequestSchema = z
   .object({
     amountCents: z
       .number({ error: 'invalid_amount' })
@@ -76,50 +76,50 @@ export const envelopeMonthAmountRequestSchema = z
       .min(0, { error: 'amount_out_of_range' })
       .max(maxAmountCents, { error: 'amount_out_of_range' }),
   })
-  .meta({ id: 'EnvelopeMonthAmountRequest' })
+  .meta({ id: 'BudgetMonthAmountRequest' })
 
-export const envelopeMonthOverrideSchema = z
+export const budgetMonthOverrideSchema = z
   .object({
-    envelopeId: z.uuid(),
+    budgetId: z.uuid(),
     month: z.iso.date(),
     amountCents: z.number().int(),
   })
-  .meta({ id: 'EnvelopeMonthOverride' })
+  .meta({ id: 'BudgetMonthOverride' })
 
-export const envelopeMonthStatusSchema = z
+export const budgetMonthStatusSchema = z
   .object({
-    budgetCents: z.number().int(),
+    amountCents: z.number().int(),
     overridden: z.boolean(),
     carriedOverCents: z.number().int(),
     consumedCents: z.number().int(),
     availableCents: z.number().int(),
     availablePerDayCents: z.number().int().nullable(),
   })
-  .meta({ id: 'EnvelopeMonthStatus' })
+  .meta({ id: 'BudgetMonthStatus' })
 
-export const envelopeMonthLineSchema = z
+export const budgetMonthLineSchema = z
   .object({
-    envelope: envelopeSchema,
-    status: envelopeMonthStatusSchema,
+    budget: budgetSchema,
+    status: budgetMonthStatusSchema,
   })
-  .meta({ id: 'EnvelopeMonthLine' })
+  .meta({ id: 'BudgetMonthLine' })
 
-export const envelopeMonthTotalsSchema = z
+export const budgetMonthTotalsSchema = z
   .object({
-    budgetCents: z.number().int(),
+    amountCents: z.number().int(),
     carriedOverCents: z.number().int(),
     consumedCents: z.number().int(),
     availableCents: z.number().int(),
   })
-  .meta({ id: 'EnvelopeMonthTotals' })
+  .meta({ id: 'BudgetMonthTotals' })
 
-export const envelopeMonthResponseSchema = z
+export const budgetMonthResponseSchema = z
   .object({
     month: z.iso.date(),
     currentMonth: z.iso.date(),
     remainingDays: z.number().int().nullable(),
-    lines: z.array(envelopeMonthLineSchema),
-    totals: envelopeMonthTotalsSchema,
-    inactive: z.array(envelopeSchema),
+    lines: z.array(budgetMonthLineSchema),
+    totals: budgetMonthTotalsSchema,
+    inactive: z.array(budgetSchema),
   })
-  .meta({ id: 'EnvelopeMonthResponse' })
+  .meta({ id: 'BudgetMonthResponse' })

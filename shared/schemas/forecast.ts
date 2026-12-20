@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { monthSchema } from './envelopes.js'
+import { monthSchema } from './budgets.js'
 import { operationSchema } from './operations.js'
 import {
   scheduleKindSchema,
@@ -75,14 +75,14 @@ export const calendarOccurrenceSchema = z
   })
   .meta({ id: 'CalendarOccurrence' })
 
-export const calendarEnvelopeShareSchema = z
+export const calendarBudgetShareSchema = z
   .object({
-    envelopeId: z.uuid(),
+    budgetId: z.uuid(),
     label: z.string(),
     accountId: z.uuid(),
     amountCents: z.number().int(),
   })
-  .meta({ id: 'CalendarEnvelopeShare' })
+  .meta({ id: 'CalendarBudgetShare' })
 
 export const calendarDaySchema = z
   .object({
@@ -91,7 +91,7 @@ export const calendarDaySchema = z
     balanceCents: z.number().int().nullable(),
     operations: z.array(operationSchema),
     occurrences: z.array(calendarOccurrenceSchema),
-    envelopeShares: z.array(calendarEnvelopeShareSchema),
+    budgetShares: z.array(calendarBudgetShareSchema),
   })
   .meta({ id: 'CalendarDay' })
 

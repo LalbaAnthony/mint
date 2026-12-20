@@ -80,7 +80,7 @@ describe('AppBottomBar (CHG-52)', () => {
     expect(labels).toEqual([
       'Échéances',
       'Abonnements',
-      'Enveloppes',
+      'Budgets',
       'Import',
       'Règles',
       'Profil et préférences',

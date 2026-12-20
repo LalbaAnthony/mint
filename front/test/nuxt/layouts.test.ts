@@ -7,7 +7,7 @@ import DefaultLayout from '~/layouts/default.vue'
 import AccountsPage from '~/pages/accounts/index.vue'
 import AdminPage from '~/pages/admin/index.vue'
 import CalendarPage from '~/pages/calendar/index.vue'
-import EnvelopesPage from '~/pages/envelopes/index.vue'
+import BudgetsPage from '~/pages/budgets/index.vue'
 import ImportPage from '~/pages/import/index.vue'
 import HomePage from '~/pages/index.vue'
 import OperationsPage from '~/pages/operations/index.vue'
@@ -62,7 +62,7 @@ describe('placeholder views', () => {
     [OperationsPage, 'Opérations'],
     [SchedulesPage, 'Échéances'],
     [SubscriptionsPage, 'Abonnements'],
-    [EnvelopesPage, 'Enveloppes'],
+    [BudgetsPage, 'Budgets'],
     [ImportPage, 'Import'],
     [RulesPage, 'Règles'],
     [ProfilePage, 'Profil et préférences'],

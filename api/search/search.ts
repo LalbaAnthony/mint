@@ -3,7 +3,7 @@ import { monthStart } from '@mint/shared/engines/dates'
 import type { Account } from '@mint/shared/types/accounts'
 import type { Schedule } from '@mint/shared/types/schedules'
 import type {
-  SearchEnvelope,
+  SearchBudget,
   SearchOperations,
   SearchQuery,
   SearchResponse,
@@ -13,7 +13,7 @@ import { loadInvestmentSummaries } from '../accounts/investments.js'
 import { loadSavingsSummaries } from '../accounts/savings.js'
 import { loadStatementGaps } from '../accounts/statements.js'
 import { parisDate } from '../clock.js'
-import { envelopeMonth } from '../envelopes/envelopes.js'
+import { budgetMonth } from '../budgets/budgets.js'
 import { escapeLike } from '../operations/list.js'
 import { toOperations } from '../operations/operations.js'
 import { loadAccountBalances } from '../planning/usage.js'
@@ -106,24 +106,24 @@ function matchingScheduleIds(
   )
 }
 
-function matchingEnvelopeIds(
+function matchingBudgetIds(
   data: DataAccess,
   terms: SearchTerms,
 ): Promise<string[]> {
   return selectIds(
     data,
-    `SELECT envelope.id
-     FROM envelopes envelope
-     WHERE envelope.user_id = :userId
+    `SELECT budget.id
+     FROM budgets budget
+     WHERE budget.user_id = :userId
        AND (
-         ${matches('envelope.label')}
-         OR envelope.id IN (
-           SELECT link.envelope_id
-           FROM envelope_categories link
+         ${matches('budget.label')}
+         OR budget.id IN (
+           SELECT link.budget_id
+           FROM budget_categories link
            WHERE link.user_id = :userId
              AND link.category_id IN (${matchingCategoryIds})
          )
-         OR ${amountMatches('envelope.monthly_amount_cents')}
+         OR ${amountMatches('budget.monthly_amount_cents')}
        )`,
     terms,
   )
@@ -225,24 +225,24 @@ async function scheduleResults(
   ]
 }
 
-async function envelopeResults(
+async function budgetResults(
   app: AppDependencies,
   userId: string,
   ids: readonly string[],
   today: string,
-): Promise<SearchEnvelope[]> {
+): Promise<SearchBudget[]> {
   if (ids.length === 0) {
     return []
   }
   const wanted = new Set(ids)
-  const month = await envelopeMonth(app, userId, monthStart(today), today)
+  const month = await budgetMonth(app, userId, monthStart(today), today)
   return [
     ...month.lines
-      .filter((line) => wanted.has(line.envelope.id))
-      .map((line) => ({ envelope: line.envelope, status: line.status })),
+      .filter((line) => wanted.has(line.budget.id))
+      .map((line) => ({ budget: line.budget, status: line.status })),
     ...month.inactive
-      .filter((envelope) => wanted.has(envelope.id))
-      .map((envelope) => ({ envelope, status: null })),
+      .filter((budget) => wanted.has(budget.id))
+      .map((budget) => ({ budget, status: null })),
   ]
 }
 
@@ -257,10 +257,10 @@ export async function globalSearch(
     amountCents: query.amountCents ?? null,
   }
   const today = parisDate(app.clock.now())
-  const [accountIds, scheduleIds, envelopeIds, operations] = await Promise.all([
+  const [accountIds, scheduleIds, budgetIds, operations] = await Promise.all([
     matchingAccountIds(app, terms),
     matchingScheduleIds(app, terms),
-    matchingEnvelopeIds(app, terms),
+    matchingBudgetIds(app, terms),
     searchOperations(app, terms, {
       offset: query.operationsOffset,
       limit: query.operationsLimit,
@@ -270,6 +270,6 @@ export async function globalSearch(
     accounts: await accountResults(app, user.id, accountIds, today),
     operations,
     schedules: await scheduleResults(app, user, scheduleIds, today),
-    envelopes: await envelopeResults(app, user.id, envelopeIds, today),
+    budgets: await budgetResults(app, user.id, budgetIds, today),
   }
 }

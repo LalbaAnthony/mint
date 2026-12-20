@@ -199,19 +199,19 @@ function accountSuffix(accountId: string): string {
     </div>
 
     <div
-      v-if="isPlanned && day.envelopeShares.length > 0"
+      v-if="isPlanned && day.budgetShares.length > 0"
       class="flex flex-col gap-1"
     >
       <h3 class="text-sm font-medium text-muted">
-        {{ t('calendar.envelopeShares') }}
+        {{ t('calendar.budgetShares') }}
       </h3>
       <ul class="flex flex-col divide-y divide-default">
         <li
-          v-for="share in day.envelopeShares"
-          :key="share.envelopeId"
+          v-for="share in day.budgetShares"
+          :key="share.budgetId"
           class="flex items-center gap-2 py-2"
         >
-          <UIcon :name="icons.envelopes" class="size-4 shrink-0 text-muted" />
+          <UIcon :name="icons.budgets" class="size-4 shrink-0 text-muted" />
           <span class="min-w-0 flex-1 truncate text-sm text-default">
             {{ share.label }}{{ accountSuffix(share.accountId) }}
           </span>
@@ -230,7 +230,7 @@ function accountSuffix(accountId: string): string {
         day.balanceCents !== null &&
         day.operations.length === 0 &&
         (!isPlanned ||
-          (day.occurrences.length === 0 && day.envelopeShares.length === 0))
+          (day.occurrences.length === 0 && day.budgetShares.length === 0))
       "
       class="text-sm text-muted"
     >

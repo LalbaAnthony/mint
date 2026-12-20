@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   account,
-  envelope,
+  budget,
   expensePosting,
   forecastInput,
   operation,
@@ -56,7 +56,7 @@ describe('computeForecast (PRV-01 to PRV-03)', () => {
     expect(onlyAccount(forecast).days).toHaveLength(29)
   })
 
-  it('starts from the calculated balance including today, minus the envelope share of today', () => {
+  it('starts from the calculated balance including today, minus the budget share of today', () => {
     const forecast = onlyAccount(
       computeForecast(
         forecastInput({
@@ -65,7 +65,7 @@ describe('computeForecast (PRV-01 to PRV-03)', () => {
             operation({ id: 'past', date: '2026-11-02', amountCents: -2_000 }),
             operation({ id: 'today', date: today, amountCents: -3_000 }),
           ],
-          envelopes: [envelope({ monthlyAmountCents: 20_000 })],
+          budgets: [budget({ monthlyAmountCents: 20_000 })],
         }),
       ),
     )
@@ -75,8 +75,8 @@ describe('computeForecast (PRV-01 to PRV-03)', () => {
       balanceCents: 100_000 - 2_000 - 3_000 - 1_000,
       flows: [
         {
-          source: 'envelope',
-          envelopeId: 'envelope',
+          source: 'budget',
+          budgetId: 'budget',
           label: 'Courses',
           amountCents: -1_000,
         },
@@ -210,7 +210,7 @@ describe('computeForecast (PRV-01 to PRV-03)', () => {
     expect(onlyAccount(forecast).days.at(-1)?.balanceCents).toBe(-4_000)
   })
 
-  it('projects neither transfers nor envelopes touching an archived account (CPT-07)', () => {
+  it('projects neither transfers nor budgets touching an archived account (CPT-07)', () => {
     const forecast = onlyAccount(
       computeForecast(
         forecastInput({
@@ -226,7 +226,7 @@ describe('computeForecast (PRV-01 to PRV-03)', () => {
               posting: expensePosting({ accountId: 'closed' }),
             }),
           ],
-          envelopes: [envelope({ accountId: 'closed' })],
+          budgets: [budget({ accountId: 'closed' })],
         }),
       ),
     )
@@ -256,12 +256,12 @@ describe('computeForecast (PRV-01 to PRV-03)', () => {
     )
   })
 
-  it('subtracts the occurrences falling in the envelope categories from the smoothing', () => {
+  it('subtracts the occurrences falling in the budget categories from the smoothing', () => {
     const forecast = onlyAccount(
       computeForecast(
         forecastInput({
           horizonMonths: 1,
-          envelopes: [envelope({ monthlyAmountCents: 30_000 })],
+          budgets: [budget({ monthlyAmountCents: 30_000 })],
           schedules: [
             schedule({
               createdOn: today,
@@ -273,13 +273,13 @@ describe('computeForecast (PRV-01 to PRV-03)', () => {
         }),
       ),
     )
-    const envelopeTotal = forecast.days
+    const budgetTotal = forecast.days
       .filter((day) => day.date <= '2026-11-30')
       .flatMap((day) => day.flows)
-      .filter((flow) => flow.source === 'envelope')
+      .filter((flow) => flow.source === 'budget')
       .reduce((total, flow) => total + flow.amountCents, 0)
 
-    expect(envelopeTotal).toBe(-20_000)
+    expect(budgetTotal).toBe(-20_000)
   })
 
   it('rejects an account whose initial balance is dated after today', () => {

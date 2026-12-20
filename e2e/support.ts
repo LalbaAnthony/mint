@@ -14,7 +14,7 @@ export const signedInViews = [
   { path: '/operations', title: 'Opérations' },
   { path: '/schedules', title: 'Échéances' },
   { path: '/subscriptions', title: 'Abonnements' },
-  { path: '/envelopes', title: 'Enveloppes' },
+  { path: '/budgets', title: 'Budgets' },
   { path: '/import', title: 'Import' },
   { path: '/rules', title: 'Règles' },
   { path: '/search?q=co', title: 'Recherche' },

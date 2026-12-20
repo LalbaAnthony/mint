@@ -10,7 +10,7 @@ export const searchRoute = defineUserRoute({
   method: 'get',
   path: '/search',
   summary:
-    'Search the accounts, operations, schedules and envelopes by text, case and accent insensitive, or by exact amount, with the values of their views; operations come in batches (RCH-01 to RCH-07)',
+    'Search the accounts, operations, schedules and budgets by text, case and accent insensitive, or by exact amount, with the values of their views; operations come in batches (RCH-01 to RCH-07)',
   tag: 'search',
   body: noBody,
   params: noParams,
@@ -18,7 +18,7 @@ export const searchRoute = defineUserRoute({
   responses: {
     200: {
       description:
-        'Matching accounts, one batch of matching operations with their total, matching schedules and envelopes',
+        'Matching accounts, one batch of matching operations with their total, matching schedules and budgets',
       schema: searchResponseSchema,
     },
     400: errorResponse('Invalid query'),

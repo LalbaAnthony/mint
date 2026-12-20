@@ -4,14 +4,14 @@ import type {
   balanceCurveResponseSchema,
   calendarDayPeriodSchema,
   calendarDaySchema,
-  calendarEnvelopeShareSchema,
+  calendarBudgetShareSchema,
   calendarMonthResponseSchema,
   calendarOccurrenceSchema,
   forecastScopeQuerySchema,
 } from '../schemas/forecast.js'
 import type { AccountInput, AccountUsage } from './accounts.js'
 import type { CategoryInput } from './categories.js'
-import type { EnvelopeInput } from './envelopes.js'
+import type { BudgetInput } from './budgets.js'
 import type { ScheduleInput, ScheduleKind, TriggerMode } from './schedules.js'
 import type { OperationInput } from './transactions.js'
 
@@ -21,7 +21,7 @@ export type ForecastInput = {
   accounts: AccountInput[]
   operations: OperationInput[]
   schedules: ScheduleInput[]
-  envelopes: EnvelopeInput[]
+  budgets: BudgetInput[]
   categories: CategoryInput[]
   interestCategoryId: string | null
 }
@@ -48,14 +48,14 @@ export type OperationFlow = {
   amountCents: number
 }
 
-export type EnvelopeFlow = {
-  source: 'envelope'
-  envelopeId: string
+export type BudgetFlow = {
+  source: 'budget'
+  budgetId: string
   label: string
   amountCents: number
 }
 
-export type ForecastFlow = OccurrenceFlow | OperationFlow | EnvelopeFlow
+export type ForecastFlow = OccurrenceFlow | OperationFlow | BudgetFlow
 
 export type AccountForecastContext = {
   today: string
@@ -123,7 +123,7 @@ export type CalendarDayPeriod = z.infer<typeof calendarDayPeriodSchema>
 
 export type CalendarOccurrence = z.infer<typeof calendarOccurrenceSchema>
 
-export type CalendarEnvelopeShare = z.infer<typeof calendarEnvelopeShareSchema>
+export type CalendarBudgetShare = z.infer<typeof calendarBudgetShareSchema>
 
 export type CalendarDay = z.infer<typeof calendarDaySchema>
 

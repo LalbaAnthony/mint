@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import type { EnvelopeRowSkeletonProps } from '~~/types/skeleton'
+import type { BudgetRowSkeletonProps } from '~~/types/skeleton'
 
-defineProps<EnvelopeRowSkeletonProps>()
+defineProps<BudgetRowSkeletonProps>()
 
 const { t } = useI18n()
 
 const amountLabels = computed(() => [
-  t('envelopes.budget'),
-  t('envelopes.carriedOver'),
-  t('envelopes.available'),
-  t('envelopes.perRemainingDay'),
+  t('budgets.amount'),
+  t('budgets.carriedOver'),
+  t('budgets.available'),
+  t('budgets.perRemainingDay'),
 ])
 </script>
 

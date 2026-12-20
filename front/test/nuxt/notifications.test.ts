@@ -663,7 +663,7 @@ describe('notification links (NOTIF-04, NOTIF-07)', () => {
             balanceCents: 15_000,
             operations: [],
             occurrences: [],
-            envelopeShares: [],
+            budgetShares: [],
           })),
         }),
     })

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
   categories,
-  envelope,
+  budget,
   operation,
   today,
 } from '../tests/engine-fixtures.js'
 import {
-  envelopeBudgetCents,
-  envelopeCategoryIndex,
-  envelopeDailyShares,
-  envelopeMonthStatus,
-} from './envelopes.js'
+  budgetMonthAmountCents,
+  budgetCategoryIndex,
+  budgetDailyShares,
+  budgetMonthStatus,
+} from './budgets.js'
 
-const groceries = envelope({ id: 'groceries-envelope' })
-const index = envelopeCategoryIndex([groceries], categories)
+const groceries = budget({ id: 'groceries-budget' })
+const index = budgetCategoryIndex([groceries], categories)
 
 function spending(date: string, amountCents: number, categoryId = 'groceries') {
   return operation({
@@ -24,33 +24,33 @@ function spending(date: string, amountCents: number, categoryId = 'groceries') {
   })
 }
 
-describe('envelopeCategoryIndex (ENV-01)', () => {
-  it('includes the subcategories of an envelope category', () => {
+describe('budgetCategoryIndex (BUD-01)', () => {
+  it('includes the subcategories of a budget category', () => {
     expect(Object.fromEntries(index)).toEqual({
-      groceries: 'groceries-envelope',
-      drive: 'groceries-envelope',
+      groceries: 'groceries-budget',
+      drive: 'groceries-budget',
     })
   })
 
   it('lets the most specific category win', () => {
-    const drive = envelope({ id: 'drive-envelope', categoryIds: ['drive'] })
+    const drive = budget({ id: 'drive-budget', categoryIds: ['drive'] })
 
     expect(
-      Object.fromEntries(envelopeCategoryIndex([groceries, drive], categories)),
-    ).toEqual({ groceries: 'groceries-envelope', drive: 'drive-envelope' })
+      Object.fromEntries(budgetCategoryIndex([groceries, drive], categories)),
+    ).toEqual({ groceries: 'groceries-budget', drive: 'drive-budget' })
   })
 
-  it('ignores inactive envelopes', () => {
+  it('ignores inactive budgets', () => {
     expect(
-      envelopeCategoryIndex([envelope({ active: false })], categories).size,
+      budgetCategoryIndex([budget({ active: false })], categories).size,
     ).toBe(0)
   })
 })
 
-describe('envelopeMonthStatus (ENV-03 to ENV-05)', () => {
+describe('budgetMonthStatus (BUD-03 to BUD-05)', () => {
   it('subtracts debits and adds back refunds of the month, all origins included', () => {
     expect(
-      envelopeMonthStatus(
+      budgetMonthStatus(
         groceries,
         '2026-11-01',
         [
@@ -63,9 +63,9 @@ describe('envelopeMonthStatus (ENV-03 to ENV-05)', () => {
         index,
       ),
     ).toEqual({
-      envelopeId: 'groceries-envelope',
+      budgetId: 'groceries-budget',
       month: '2026-11-01',
-      budgetCents: 30_000,
+      amountCents: 30_000,
       carriedOverCents: 0,
       consumedCents: 10_000,
       availableCents: 20_000,
@@ -74,7 +74,7 @@ describe('envelopeMonthStatus (ENV-03 to ENV-05)', () => {
 
   it('starts each month from the monthly amount in reset mode', () => {
     expect(
-      envelopeMonthStatus(
+      budgetMonthStatus(
         groceries,
         '2026-11-01',
         [spending('2026-10-03', -40_000)],
@@ -84,8 +84,8 @@ describe('envelopeMonthStatus (ENV-03 to ENV-05)', () => {
   })
 
   it('carries the positive or negative remainder over from the creation month', () => {
-    const carried = envelope({
-      id: 'groceries-envelope',
+    const carried = budget({
+      id: 'groceries-budget',
       carryOver: true,
       createdOn: '2026-09-15',
     })
@@ -96,40 +96,40 @@ describe('envelopeMonthStatus (ENV-03 to ENV-05)', () => {
       spending('2026-11-03', -12_000),
     ]
 
+    expect(budgetMonthStatus(carried, '2026-11-01', operations, index)).toEqual(
+      {
+        budgetId: 'groceries-budget',
+        month: '2026-11-01',
+        amountCents: 30_000,
+        carriedOverCents: -5_000,
+        consumedCents: 12_000,
+        availableCents: 13_000,
+      },
+    )
     expect(
-      envelopeMonthStatus(carried, '2026-11-01', operations, index),
-    ).toEqual({
-      envelopeId: 'groceries-envelope',
-      month: '2026-11-01',
-      budgetCents: 30_000,
-      carriedOverCents: -5_000,
-      consumedCents: 12_000,
-      availableCents: 13_000,
-    })
-    expect(
-      envelopeMonthStatus(carried, '2026-08-01', operations, index)
+      budgetMonthStatus(carried, '2026-08-01', operations, index)
         .carriedOverCents,
     ).toBe(0)
   })
 
-  it('uses the monthly override when there is one (ENV-07)', () => {
-    const overridden = envelope({
+  it('uses the monthly override when there is one (BUD-07)', () => {
+    const overridden = budget({
       monthOverrides: [{ month: '2026-12-01', amountCents: 45_000 }],
     })
 
-    expect(envelopeBudgetCents(overridden, '2026-12-01')).toBe(45_000)
-    expect(envelopeBudgetCents(overridden, '2027-01-01')).toBe(30_000)
+    expect(budgetMonthAmountCents(overridden, '2026-12-01')).toBe(45_000)
+    expect(budgetMonthAmountCents(overridden, '2027-01-01')).toBe(30_000)
   })
 })
 
-describe('envelopeDailyShares (PRV-04)', () => {
+describe('budgetDailyShares (PRV-04)', () => {
   function shares(
-    overrides: Partial<Parameters<typeof envelopeDailyShares>[0]> = {},
+    overrides: Partial<Parameters<typeof budgetDailyShares>[0]> = {},
   ) {
-    return envelopeDailyShares({
+    return budgetDailyShares({
       today,
       endDate: '2027-01-31',
-      envelopes: [groceries],
+      budgets: [groceries],
       categoryIndex: index,
       operations: [],
       commitments: [],
@@ -155,7 +155,7 @@ describe('envelopeDailyShares (PRV-04)', () => {
 
     expect(totalBetween(list, '2026-11-11', '2026-11-30')).toBe(10_000)
     expect(list.find((share) => share.date === '2026-11-11')).toEqual({
-      envelopeId: 'groceries-envelope',
+      budgetId: 'groceries-budget',
       label: 'Courses',
       accountId: 'current',
       date: '2026-11-11',
@@ -163,7 +163,7 @@ describe('envelopeDailyShares (PRV-04)', () => {
     })
   })
 
-  it('never debits more than zero once the envelope is exhausted', () => {
+  it('never debits more than zero once the budget is exhausted', () => {
     const list = shares({ operations: [spending('2026-11-03', -35_000)] })
 
     expect(totalBetween(list, '2026-11-01', '2026-11-30')).toBe(0)
@@ -184,9 +184,9 @@ describe('envelopeDailyShares (PRV-04)', () => {
 
   it('does not project the carry-over on future months', () => {
     const list = shares({
-      envelopes: [
-        envelope({
-          id: 'groceries-envelope',
+      budgets: [
+        budget({
+          id: 'groceries-budget',
           carryOver: true,
           createdOn: '2026-10-01',
         }),
@@ -198,13 +198,13 @@ describe('envelopeDailyShares (PRV-04)', () => {
     expect(totalBetween(list, '2026-12-01', '2026-12-31')).toBe(30_000)
   })
 
-  it('stops at the end of the horizon and skips inactive envelopes', () => {
+  it('stops at the end of the horizon and skips inactive budgets', () => {
     const list = shares({ endDate: '2026-12-10' })
 
     expect(list.at(-1)?.date).toBe('2026-12-10')
     expect(
       list.filter((share) => share.date.startsWith('2026-12')),
     ).toHaveLength(10)
-    expect(shares({ envelopes: [envelope({ active: false })] })).toEqual([])
+    expect(shares({ budgets: [budget({ active: false })] })).toEqual([])
   })
 })

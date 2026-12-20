@@ -1,4 +1,4 @@
-import type { Envelope } from '@mint/shared/types/envelopes'
+import type { Budget } from '@mint/shared/types/budgets'
 import type {
   BusinessDayRule,
   Schedule,
@@ -39,10 +39,10 @@ export function usePlanningLabels() {
       : referentials.paymentMethodLabel(schedule.paymentMethodId)
   }
 
-  function envelopeSourceLabel(envelope: Envelope): string {
-    return envelope.paymentMethodId === null
-      ? referentials.accountName(envelope.accountId)
-      : referentials.paymentMethodLabel(envelope.paymentMethodId)
+  function budgetSourceLabel(budget: Budget): string {
+    return budget.paymentMethodId === null
+      ? referentials.accountName(budget.accountId)
+      : referentials.paymentMethodLabel(budget.paymentMethodId)
   }
 
   return {
@@ -50,6 +50,6 @@ export function usePlanningLabels() {
     businessDayLabel,
     kindLabel,
     scheduleSourceLabel,
-    envelopeSourceLabel,
+    budgetSourceLabel,
   }
 }

@@ -181,7 +181,7 @@ describe('seedDatabase', () => {
     expect(mainSalary?.kind).toBe('income')
   })
 
-  it('gives the customized user the schedules, envelope and operations of US-06 to US-12', async () => {
+  it('gives the customized user the schedules, budget and operations of US-06 to US-12', async () => {
     const user = await findUser(seedCustomizedUserEmail)
     const schedules = await cli.models.Schedule.findAll({
       where: { userId: user.id, isSystem: false },
@@ -216,9 +216,9 @@ describe('seedDatabase', () => {
     ).toEqual([
       { originalDate: '2027-01-05', amountCents: '18000', state: 'overridden' },
     ])
-    expect(
-      await cli.models.Envelope.count({ where: { userId: user.id } }),
-    ).toBe(1)
+    expect(await cli.models.Budget.count({ where: { userId: user.id } })).toBe(
+      1,
+    )
     expect(operations).toHaveLength(5)
     expect(
       operations.every((operation) => operation.date >= '2026-10-01'),

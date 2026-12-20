@@ -4,7 +4,7 @@ Statut : acceptée · 2 décembre 2026 · Exigences : DSH-04, CHG-12, CHG-44, CH
 
 ## Contexte
 
-Le bandeau du tableau de bord (DSH-04, CHG-65) affichait ses trois compteurs (paiements manuels à venir, opérations à catégoriser, rapprochements à confirmer) en pastille corail pleine quelle que soit leur valeur, conformément à CHG-61. À 0, ces pastilles attiraient l'œil alors qu'elles n'apportaient aucune information à traiter. La carte des alertes actives gardait de même son icône `triangle-alert` en `text-warning` quand elle affichait « Aucune alerte ». Le reste de l'interface réserve déjà la couleur d'attention aux valeurs non nulles : la cloche masque son compteur à 0 (NOTIF-04), le dépassement d'enveloppe n'apparaît qu'au-delà de 0 (CHG-64), l'écart de rapprochement nul est en `text-muted`. Les décisions ci-dessous sont celles du porteur du projet.
+Le bandeau du tableau de bord (DSH-04, CHG-65) affichait ses trois compteurs (paiements manuels à venir, opérations à catégoriser, rapprochements à confirmer) en pastille corail pleine quelle que soit leur valeur, conformément à CHG-61. À 0, ces pastilles attiraient l'œil alors qu'elles n'apportaient aucune information à traiter. La carte des alertes actives gardait de même son icône `triangle-alert` en `text-warning` quand elle affichait « Aucune alerte ». Le reste de l'interface réserve déjà la couleur d'attention aux valeurs non nulles : la cloche masque son compteur à 0 (NOTIF-04), le dépassement de budget n'apparaît qu'au-delà de 0 (CHG-64), l'écart de rapprochement nul est en `text-muted`. Les décisions ci-dessous sont celles du porteur du projet.
 
 ## Décision
 

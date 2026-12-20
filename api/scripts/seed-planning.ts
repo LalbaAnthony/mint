@@ -124,7 +124,7 @@ export async function seedPlanning(
     },
     { transaction },
   )
-  const envelope = await models.Envelope.create(
+  const budget = await models.Budget.create(
     {
       userId,
       label: 'Courses',
@@ -134,8 +134,8 @@ export async function seedPlanning(
     },
     { transaction },
   )
-  await models.EnvelopeCategory.create(
-    { userId, envelopeId: envelope.id, categoryId: groceries },
+  await models.BudgetCategory.create(
+    { userId, budgetId: budget.id, categoryId: groceries },
     { transaction },
   )
   const operation = (

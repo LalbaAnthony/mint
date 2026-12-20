@@ -54,8 +54,8 @@ async function loadUserData(
     operationTags,
     schedules,
     scheduleTags,
-    envelopes,
-    envelopeCategories,
+    budgets,
+    budgetCategories,
     rules,
     importMappings,
     imports,
@@ -84,8 +84,8 @@ async function loadUserData(
     app.models.TransactionTag.findAll({ where }),
     app.models.Schedule.findAll({ where, order }),
     app.models.ScheduleTag.findAll({ where }),
-    app.models.Envelope.findAll({ where, order }),
-    app.models.EnvelopeCategory.findAll({ where }),
+    app.models.Budget.findAll({ where, order }),
+    app.models.BudgetCategory.findAll({ where }),
     app.models.CategorizationRule.findAll({
       where,
       order: [['priority', 'ASC'], ...order],
@@ -119,12 +119,12 @@ async function loadUserData(
           },
           order: [['originalDate', 'ASC']],
         })
-  const envelopeMonthOverrides =
-    envelopes.length === 0
+  const budgetMonthOverrides =
+    budgets.length === 0
       ? []
-      : await app.models.EnvelopeMonthOverride.findAll({
+      : await app.models.BudgetMonthOverride.findAll({
           where: {
-            envelopeId: { [Op.in]: envelopes.map((envelope) => envelope.id) },
+            budgetId: { [Op.in]: budgets.map((budget) => budget.id) },
           },
           order: [['month', 'ASC']],
         })
@@ -138,9 +138,9 @@ async function loadUserData(
     schedules,
     scheduleTags,
     scheduleOccurrences,
-    envelopes,
-    envelopeCategories,
-    envelopeMonthOverrides,
+    budgets,
+    budgetCategories,
+    budgetMonthOverrides,
     rules,
     importMappings,
     imports,
@@ -169,9 +169,9 @@ function exportDocument(
     (row) => row.scheduleId,
     (row) => row.tagId,
   )
-  const envelopeCategoryIds = groupIds(
-    data.envelopeCategories,
-    (row) => row.envelopeId,
+  const budgetCategoryIds = groupIds(
+    data.budgetCategories,
+    (row) => row.budgetId,
     (row) => row.categoryId,
   )
   return {
@@ -226,11 +226,11 @@ function exportDocument(
     scheduleOccurrences: data.scheduleOccurrences.map((row) =>
       row.get({ plain: true }),
     ),
-    envelopes: data.envelopes.map((row) => {
-      const { userId: _userId, ...envelope } = row.get({ plain: true })
-      return { ...envelope, categoryIds: envelopeCategoryIds.get(row.id) ?? [] }
+    budgets: data.budgets.map((row) => {
+      const { userId: _userId, ...budget } = row.get({ plain: true })
+      return { ...budget, categoryIds: budgetCategoryIds.get(row.id) ?? [] }
     }),
-    envelopeMonthOverrides: data.envelopeMonthOverrides.map((row) =>
+    budgetMonthOverrides: data.budgetMonthOverrides.map((row) =>
       row.get({ plain: true }),
     ),
     rules: data.rules.map((row) => {
@@ -343,9 +343,9 @@ function csvTables(data: ExportUserData): Record<CsvTableKey, CsvCell[][]> {
     (row) => row.scheduleId,
     (row) => row.tagId,
   )
-  const envelopeCategoryIds = groupIds(
-    data.envelopeCategories,
-    (row) => row.envelopeId,
+  const budgetCategoryIds = groupIds(
+    data.budgetCategories,
+    (row) => row.budgetId,
     (row) => row.categoryId,
   )
   const transferLegs = groupIds(
@@ -425,13 +425,13 @@ function csvTables(data: ExportUserData): Record<CsvTableKey, CsvCell[][]> {
         schedule.note,
         schedule.active,
       ]),
-    envelopes: data.envelopes.map((envelope) => [
-      envelope.label,
-      money(envelope.monthlyAmountCents),
-      joinNames(categoryNames, envelopeCategoryIds.get(envelope.id) ?? []),
-      sourceName(envelope.accountId, envelope.paymentMethodId),
-      envelope.carryOver,
-      envelope.active,
+    budgets: data.budgets.map((budget) => [
+      budget.label,
+      money(budget.monthlyAmountCents),
+      joinNames(categoryNames, budgetCategoryIds.get(budget.id) ?? []),
+      sourceName(budget.accountId, budget.paymentMethodId),
+      budget.carryOver,
+      budget.active,
     ]),
     categories: data.categories.map((category) => [
       category.name,
@@ -472,7 +472,7 @@ export const csvTableOrder: readonly CsvTableKey[] = [
   'accounts',
   'operations',
   'schedules',
-  'envelopes',
+  'budgets',
   'categories',
   'tags',
   'rules',

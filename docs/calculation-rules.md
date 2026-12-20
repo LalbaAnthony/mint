@@ -13,7 +13,7 @@ Les moteurs de calcul vivent dans `shared/engines/`. Ce sont des fonctions pures
 | `execution.ts`      | occurrences à exécuter par la tâche planifiée                        | EXE-01 à EXE-04                |
 | `balances.ts`       | solde calculé, solde de référence, soldes de fin de journée          | CPT-04, CPT-06, PRV-09         |
 | `investments.ts`    | total versé, plus ou moins-value latente des placements              | CPT-06                         |
-| `envelopes.ts`      | catégories d'une enveloppe, consommé, disponible, report, lissage    | ENV-01 à ENV-05, PRV-04        |
+| `budgets.ts`        | catégories d'un budget, consommé, disponible, report, lissage        | BUD-01 à BUD-05, PRV-04        |
 | `forecast.ts`       | solde prévisionnel par compte et agrégé, indicateurs                 | PRV-01 à PRV-08                |
 | `reports.ts`        | répartition Needs / Wants / Save, revenus et dépenses par mois       | CAT-03, DSH-02, DSH-03         |
 | `amounts.ts`        | divisions arrondies, répartition au centime                          | ECH-05, PRV-04                 |
@@ -90,25 +90,25 @@ Solde calculé d'un compte en fin de journée J (CPT-04) : solde initial, réput
 
 Placements (CPT-06, natures Assurance-vie, PEA ou compte-titres, Portefeuille crypto ; ADR 0019) : une valorisation est la valeur de fin de journée de sa date, comprise entre la date du solde initial et aujourd'hui. Le solde de référence en fin de journée J est la dernière valorisation datée de J ou avant, plus les opérations datées après elle jusqu'à J ; sans valorisation, c'est le solde calculé. Ce solde sert pour les jours passés (`endOfDayBalances`), le point de départ de la prévision et la vue « Où est mon argent » ; l'écart des relevés (section 11) reste calculé sur le solde calculé. Total versé à une date : solde initial plus les mouvements de transfert du compte, entrants moins sortants, datés de la date du solde initial à cette date. Plus ou moins-value latente : solde de référence d'aujourd'hui moins total versé d'aujourd'hui, en euros et en pourcentage du total versé ; aucune avant la première valorisation. US-16 : 1 000 € de solde initial, 1 200 € de transferts entrants et une valorisation de 2 530 € donnent 2 200 € versés et +330 € (+15,0 %).
 
-## 6. Enveloppes
+## 6. Budgets
 
-Catégories d'une enveloppe : ses catégories et leurs sous-catégories. Si une sous-catégorie est explicitement dans une autre enveloppe que son parent, la plus spécifique gagne. Seules les enveloppes actives comptent.
+Catégories d'un budget : ses catégories et leurs sous-catégories. Si une sous-catégorie est explicitement dans un autre budget que son parent, la plus spécifique gagne. Seuls les budgets actifs comptent.
 
 Pour un mois civil M :
 
-- budget(M) = exception mensuelle de M si elle existe (ENV-07), sinon montant mensuel ;
-- consommé(M) = débits moins crédits des opérations datées de M sur les catégories de l'enveloppe, tous comptes et toutes origines confondus, transferts exclus ;
-- report(M) = 0 en remise à zéro ; en mode report, disponible(M - 1), positif ou négatif, la chaîne démarrant à 0 au mois de création de l'enveloppe (Europe/Paris) avec le montant mensuel actuel ;
-- disponible(M) = budget(M) + report(M) - consommé(M).
+- montant(M) = exception mensuelle de M si elle existe (BUD-07), sinon montant mensuel ;
+- consommé(M) = débits moins crédits des opérations datées de M sur les catégories du budget, tous comptes et toutes origines confondus, transferts exclus ;
+- report(M) = 0 en remise à zéro ; en mode report, disponible(M - 1), positif ou négatif, la chaîne démarrant à 0 au mois de création du budget (Europe/Paris) avec le montant mensuel actuel ;
+- disponible(M) = montant(M) + report(M) - consommé(M).
 
-Totaux de la vue du mois (ENV-08, ADR 0026) : sommes, sur les enveloppes actives, du budget, du report, du consommé et du disponible ; le total du budget compte les exceptions mensuelles, et budget + report - consommé = disponible vaut aussi pour les totaux.
+Totaux de la vue du mois (BUD-08, ADR 0026) : sommes, sur les budgets actifs, du montant, du report, du consommé et du disponible ; le total du montant compte les exceptions mensuelles, et montant + report - consommé = disponible vaut aussi pour les totaux.
 
-Lissage dans la prévision (PRV-04), débité sur le compte par défaut de l'enveloppe (compte du moyen de paiement ou compte direct) :
+Lissage dans la prévision (PRV-04), débité sur le compte par défaut du budget (compte du moyen de paiement ou compte direct) :
 
-- mois en cours : reste = max(0, disponible - occurrences à venir du mois sur les catégories de l'enveloppe), réparti sur les jours d'aujourd'hui à la fin du mois ;
-- mois futurs : reste = max(0, budget - opérations déjà saisies datées de ce mois - occurrences du mois sur les catégories de l'enveloppe), réparti sur tous les jours du mois ; le report n'est pas projeté.
+- mois en cours : reste = max(0, disponible - occurrences à venir du mois sur les catégories du budget), réparti sur les jours d'aujourd'hui à la fin du mois ;
+- mois futurs : reste = max(0, montant - opérations déjà saisies datées de ce mois - occurrences du mois sur les catégories du budget), réparti sur tous les jours du mois ; le report n'est pas projeté.
 
-Les occurrences retenues sont celles que la prévision projette, comptées dans le mois de leur date effective. La répartition se fait au centime inférieur, le reste d'arrondi porté sur le dernier jour du mois : 300 € en décembre donnent 9,67 € du 1er au 30 et 9,90 € le 31. Une enveloppe inactive ou dont le compte par défaut est archivé n'est pas projetée.
+Les occurrences retenues sont celles que la prévision projette, comptées dans le mois de leur date effective. La répartition se fait au centime inférieur, le reste d'arrondi porté sur le dernier jour du mois : 300 € en décembre donnent 9,67 € du 1er au 30 et 9,90 € le 31. Un budget inactif ou dont le compte par défaut est archivé n'est pas projeté.
 
 ## 7. Prévision
 
@@ -121,10 +121,10 @@ S_c(J) = S_c(J-1) + \sum_{f \in F_c(J)} m(f) - L_c(J) + I_c(J)
 - point de départ : solde calculé en fin d'aujourd'hui (opérations datées d'aujourd'hui ou avant), ou solde de référence pour un placement (section 5), auquel s'appliquent les flux d'aujourd'hui ;
 - flux d'occurrence : occurrences à venir des échéances actives dont tous les comptes sont actifs, à leur date effective ; une occurrence due (date effective entre la borne basse de la section 4 et aujourd'hui) que le worker n'a pas encore exécutée est projetée aujourd'hui, pour que la prévision ne change pas au passage du worker ;
 - flux d'opération : opérations des comptes actifs datées après aujourd'hui et dans l'horizon ;
-- part d'enveloppes L : section 6 ;
+- part de budgets L : section 6 ;
 - intérêts I : montant de l'échéance système d'intérêts au jour de capitalisation, calculé sur les soldes réels puis prévisionnels (section 12) ; une estimation nulle n'est pas projetée.
 
-Chaque jour porte son solde de fin de journée et ses flux (occurrence avec libellé, montant signé, montant de l'occurrence, surcharge, mode de déclenchement et marqueur abonnement ; opération ; part d'enveloppe), base du calendrier (CAL-02).
+Chaque jour porte son solde de fin de journée et ses flux (occurrence avec libellé, montant signé, montant de l'occurrence, surcharge, mode de déclenchement et marqueur abonnement ; opération ; part de budget), base du calendrier (CAL-02).
 
 Vue agrégée (PRV-05) : somme des comptes actifs jour par jour, avec sous-totaux par usage. Les transferts internes y sont neutres ; un transfert vers ou depuis un compte archivé n'est pas projeté, ce qui préserve cette neutralité.
 
@@ -151,7 +151,7 @@ Les deux mouvements de chaque transfert doivent figurer dans les opérations fou
 
 Revenus et dépenses par mois (DSH-03, partie réelle, `monthlyIncomeExpenses`) : transferts internes exclus ; une opération catégorisée compte selon le type de sa catégorie, signée (un crédit sur une catégorie de dépenses diminue les dépenses) ; une opération à catégoriser compte en dépense si c'est un débit, en revenu si c'est un crédit. Solde mensuel = revenus - dépenses.
 
-Partie prévisionnelle (`forecastMonthlyIncomeExpenses`, ADR 0017) : les flux de la prévision de la section 7 regroupés par mois, d'aujourd'hui à la fin de l'horizon : occurrences de dépense et de revenu (transferts exclus), parts d'enveloppe comptées en dépenses, opérations futures déjà saisies selon les mêmes règles que la partie réelle. Le mois en cours additionne sa partie réelle à date et sa partie prévue.
+Partie prévisionnelle (`forecastMonthlyIncomeExpenses`, ADR 0017) : les flux de la prévision de la section 7 regroupés par mois, d'aujourd'hui à la fin de l'horizon : occurrences de dépense et de revenu (transferts exclus), parts de budget comptées en dépenses, opérations futures déjà saisies selon les mêmes règles que la partie réelle. Le mois en cours additionne sa partie réelle à date et sa partie prévue.
 
 ## 9. Lecture des CSV et doublons
 
@@ -205,4 +205,4 @@ Intérêts acquis : quinzaines terminées ou jours écoulés de la période en c
 
 ## 14. Tests
 
-Les tests des moteurs tournent dans le projet Vitest `shared`, sans base de données. `shared/engines/user-stories.test.ts` transcrit US-06, US-07, US-08, US-10, US-11 et US-12 avec leurs valeurs chiffrées ; chaque module a ses tests unitaires. `npm run test:coverage` échoue sous 90 % de couverture (instructions, branches, fonctions, lignes) sur `shared/engines/` (NF-QUA-02). Sur un jeu de 20 comptes, 200 échéances, 10 enveloppes et 10 000 opérations, la prévision sur 12 mois prend environ 75 ms sur un poste de développement (NF-PERF-02 : 500 ms).
+Les tests des moteurs tournent dans le projet Vitest `shared`, sans base de données. `shared/engines/user-stories.test.ts` transcrit US-06, US-07, US-08, US-10, US-11 et US-12 avec leurs valeurs chiffrées ; chaque module a ses tests unitaires. `npm run test:coverage` échoue sous 90 % de couverture (instructions, branches, fonctions, lignes) sur `shared/engines/` (NF-QUA-02). Sur un jeu de 20 comptes, 200 échéances, 10 budgets et 10 000 opérations, la prévision sur 12 mois prend environ 75 ms sur un poste de développement (NF-PERF-02 : 500 ms).

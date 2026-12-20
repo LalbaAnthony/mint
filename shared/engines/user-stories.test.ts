@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   account,
   categories,
-  envelope,
+  budget,
   exception,
   expensePosting,
   forecastInput,
@@ -45,7 +45,7 @@ function signedFlows(forecast: AccountForecast, date: string): number[] {
   return day(forecast, date).flows.map((flow) => flow.amountCents)
 }
 
-function envelopeDebits(
+function budgetDebits(
   forecast: AccountForecast,
   from: string,
   to: string,
@@ -54,7 +54,7 @@ function envelopeDebits(
     .filter((item) => item.date >= from && item.date <= to)
     .map((item) =>
       item.flows
-        .filter((flow) => flow.source === 'envelope')
+        .filter((flow) => flow.source === 'budget')
         .reduce((total, flow) => total + flow.amountCents, 0),
     )
 }
@@ -241,8 +241,8 @@ describe('US-10 - monthly savings transfer (ECH-01, CAT-03, PRV-05)', () => {
   })
 })
 
-describe('US-11 - smoothed envelope (ENV-03 to ENV-05, PRV-04)', () => {
-  const groceriesEnvelope = envelope({ monthlyAmountCents: 30_000 })
+describe('US-11 - smoothed budget (BUD-03 to BUD-05, PRV-04)', () => {
+  const groceriesBudget = budget({ monthlyAmountCents: 30_000 })
   const novemberSpending = operation({
     id: 'november-groceries',
     date: '2026-11-03',
@@ -254,14 +254,14 @@ describe('US-11 - smoothed envelope (ENV-03 to ENV-05, PRV-04)', () => {
     const forecast = accountForecast(
       computeForecast(
         forecastInput({
-          envelopes: [groceriesEnvelope],
+          budgets: [groceriesBudget],
           operations: [novemberSpending],
         }),
       ),
       'current',
     )
 
-    expect(envelopeDebits(forecast, '2026-11-11', '2026-11-30')).toEqual(
+    expect(budgetDebits(forecast, '2026-11-11', '2026-11-30')).toEqual(
       Array.from({ length: 20 }, () => -900),
     )
   })
@@ -270,14 +270,14 @@ describe('US-11 - smoothed envelope (ENV-03 to ENV-05, PRV-04)', () => {
     const forecast = accountForecast(
       computeForecast(
         forecastInput({
-          envelopes: [groceriesEnvelope],
+          budgets: [groceriesBudget],
           operations: [novemberSpending],
         }),
       ),
       'current',
     )
 
-    expect(envelopeDebits(forecast, '2026-12-01', '2026-12-31')).toEqual([
+    expect(budgetDebits(forecast, '2026-12-01', '2026-12-31')).toEqual([
       ...Array.from({ length: 30 }, () => -967),
       -990,
     ])
@@ -288,7 +288,7 @@ describe('US-11 - smoothed envelope (ENV-03 to ENV-05, PRV-04)', () => {
       computeForecast(
         forecastInput({
           today: '2026-11-15',
-          envelopes: [groceriesEnvelope],
+          budgets: [groceriesBudget],
           operations: [
             novemberSpending,
             operation({
@@ -303,7 +303,7 @@ describe('US-11 - smoothed envelope (ENV-03 to ENV-05, PRV-04)', () => {
       'current',
     )
 
-    expect(envelopeDebits(forecast, '2026-11-15', '2026-11-30')).toEqual(
+    expect(budgetDebits(forecast, '2026-11-15', '2026-11-30')).toEqual(
       Array.from({ length: 16 }, () => -750),
     )
   })

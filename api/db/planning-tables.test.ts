@@ -456,26 +456,26 @@ describe('transactions', () => {
   })
 })
 
-describe('envelopes', () => {
-  it('stores an envelope on one default account with its categories', async () => {
-    const envelope = await models.Envelope.create({
+describe('budgets', () => {
+  it('stores a budget on one default account with its categories', async () => {
+    const budget = await models.Budget.create({
       userId: alice.id,
       label: 'Courses',
       monthlyAmountCents: 30_000,
       paymentMethodId: aliceCard.id,
     })
-    await models.EnvelopeCategory.create({
+    await models.BudgetCategory.create({
       userId: alice.id,
-      envelopeId: envelope.id,
+      budgetId: budget.id,
       categoryId: aliceGroceries.id,
     })
 
-    expect(
-      (await models.Envelope.findByPk(envelope.id))?.monthlyAmountCents,
-    ).toBe(30_000)
+    expect((await models.Budget.findByPk(budget.id))?.monthlyAmountCents).toBe(
+      30_000,
+    )
     expect(
       await rejection(
-        models.Envelope.create({
+        models.Budget.create({
           userId: alice.id,
           label: 'Double',
           monthlyAmountCents: 30_000,
@@ -483,11 +483,11 @@ describe('envelopes', () => {
           accountId: aliceAccount.id,
         }),
       ),
-    ).toEqual({ code: '23514', constraint: 'envelopes_default_account_check' })
+    ).toEqual({ code: '23514', constraint: 'budgets_default_account_check' })
   })
 
-  it('puts a category in one envelope at most, of the same user', async () => {
-    const other = await models.Envelope.create({
+  it('puts a category in one budget at most, of the same user', async () => {
+    const other = await models.Budget.create({
       userId: alice.id,
       label: 'Autre',
       monthlyAmountCents: 10_000,
@@ -496,88 +496,88 @@ describe('envelopes', () => {
 
     expect(
       await rejection(
-        models.EnvelopeCategory.create({
+        models.BudgetCategory.create({
           userId: alice.id,
-          envelopeId: other.id,
+          budgetId: other.id,
           categoryId: aliceGroceries.id,
         }),
       ),
     ).toEqual({
       code: '23505',
-      constraint: 'envelope_categories_category_id_key',
+      constraint: 'budget_categories_category_id_key',
     })
     expect(
       await rejection(
-        models.EnvelopeCategory.create({
+        models.BudgetCategory.create({
           userId: alice.id,
-          envelopeId: other.id,
+          budgetId: other.id,
           categoryId: bobCategory.id,
         }),
       ),
     ).toEqual({
       code: '23503',
-      constraint: 'envelope_categories_category_same_user_fkey',
+      constraint: 'budget_categories_category_same_user_fkey',
     })
   })
 })
 
-describe('envelope month overrides', () => {
-  it('stores one amount per envelope and first day of a month (ENV-07)', async () => {
-    const envelope = await models.Envelope.create({
+describe('budget month overrides', () => {
+  it('stores one amount per budget and first day of a month (BUD-07)', async () => {
+    const budget = await models.Budget.create({
       userId: alice.id,
       label: 'Cadeaux',
       monthlyAmountCents: 5_000,
       accountId: aliceAccount.id,
     })
-    const override = await models.EnvelopeMonthOverride.create({
-      envelopeId: envelope.id,
+    const override = await models.BudgetMonthOverride.create({
+      budgetId: budget.id,
       month: '2026-12-01',
       amountCents: 0,
     })
 
     expect(
-      (await models.EnvelopeMonthOverride.findByPk(override.id))?.amountCents,
+      (await models.BudgetMonthOverride.findByPk(override.id))?.amountCents,
     ).toBe(0)
     expect(
       await rejection(
-        models.EnvelopeMonthOverride.create({
-          envelopeId: envelope.id,
+        models.BudgetMonthOverride.create({
+          budgetId: budget.id,
           month: '2026-12-01',
           amountCents: 20_000,
         }),
       ),
     ).toEqual({
       code: '23505',
-      constraint: 'envelope_month_overrides_envelope_month_key',
+      constraint: 'budget_month_overrides_budget_month_key',
     })
     expect(
       await rejection(
-        models.EnvelopeMonthOverride.create({
-          envelopeId: envelope.id,
+        models.BudgetMonthOverride.create({
+          budgetId: budget.id,
           month: '2026-12-15',
           amountCents: 20_000,
         }),
       ),
     ).toEqual({
       code: '23514',
-      constraint: 'envelope_month_overrides_month_check',
+      constraint: 'budget_month_overrides_month_check',
     })
     expect(
       await rejection(
-        models.EnvelopeMonthOverride.create({
-          envelopeId: envelope.id,
+        models.BudgetMonthOverride.create({
+          budgetId: budget.id,
           month: '2027-01-01',
           amountCents: -1,
         }),
       ),
     ).toEqual({
       code: '23514',
-      constraint: 'envelope_month_overrides_amount_cents_check',
+      constraint: 'budget_month_overrides_amount_cents_check',
     })
 
-    await envelope.destroy()
+    await budget.destroy()
 
-    expect(await models.EnvelopeMonthOverride.count()).toBe(0)
+    expect(await models.BudgetMonthOverride.count()).toBe(0)
   })
 })
 
@@ -588,8 +588,8 @@ describe('user deletion', () => {
     expect(await models.Schedule.count()).toBe(0)
     expect(await models.ScheduleOccurrence.count()).toBe(0)
     expect(await models.Transaction.count()).toBe(0)
-    expect(await models.Envelope.count()).toBe(0)
-    expect(await models.EnvelopeCategory.count()).toBe(0)
+    expect(await models.Budget.count()).toBe(0)
+    expect(await models.BudgetCategory.count()).toBe(0)
     expect(await models.Account.count({ where: { userId: bob.id } })).toBe(1)
   })
 })

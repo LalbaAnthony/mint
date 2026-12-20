@@ -109,22 +109,22 @@ function scheduleItems(response: SearchResponse): SearchPreviewItem[] {
   }))
 }
 
-function envelopeItems(response: SearchResponse): SearchPreviewItem[] {
-  return response.envelopes.slice(0, searchPreviewSize).map((line) => ({
-    label: line.envelope.label,
+function budgetItems(response: SearchResponse): SearchPreviewItem[] {
+  return response.budgets.slice(0, searchPreviewSize).map((line) => ({
+    label: line.budget.label,
     suffix: line.status === null ? t('schedules.inactive') : undefined,
-    description: results.envelopeDetail(line.envelope),
-    icon: icons.envelopes,
+    description: results.budgetDetail(line.budget),
+    icon: icons.budgets,
     amount: {
       cents:
         line.status === null
-          ? line.envelope.monthlyAmountCents
+          ? line.budget.monthlyAmountCents
           : line.status.availableCents,
       variant: 'balance',
       threshold: null,
       concealable: true,
     },
-    onSelect: () => void choose({ kind: 'envelope', envelope: line }),
+    onSelect: () => void choose({ kind: 'budget', budget: line }),
   }))
 }
 
@@ -170,10 +170,10 @@ const groups = computed<SearchPreviewGroup[]>(() => {
       items: scheduleItems(response),
     },
     {
-      id: 'envelopes',
-      label: sectionLabel('envelopes', response.envelopes.length),
+      id: 'budgets',
+      label: sectionLabel('budgets', response.budgets.length),
       ignoreFilter: true,
-      items: envelopeItems(response),
+      items: budgetItems(response),
     },
   ]
   return [

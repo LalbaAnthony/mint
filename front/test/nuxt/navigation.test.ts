@@ -38,7 +38,7 @@ describe('useNavigation', () => {
     expect(wrapper.vm.moreEntries.map((entry) => entry.to)).toEqual([
       '/schedules',
       '/subscriptions',
-      '/envelopes',
+      '/budgets',
       '/import',
       '/rules',
       '/profile',

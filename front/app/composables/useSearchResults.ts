@@ -1,5 +1,5 @@
 import type { Account } from '@mint/shared/types/accounts'
-import type { Envelope } from '@mint/shared/types/envelopes'
+import type { Budget } from '@mint/shared/types/budgets'
 import type { Operation } from '@mint/shared/types/operations'
 import type { Schedule } from '@mint/shared/types/schedules'
 import type { SearchTarget } from '~~/types/search'
@@ -68,8 +68,8 @@ export function useSearchResults() {
     return schedule.ended ? t('schedules.ended') : null
   }
 
-  function envelopeDetail(envelope: Envelope): string {
-    return labels.envelopeSourceLabel(envelope)
+  function budgetDetail(budget: Budget): string {
+    return labels.budgetSourceLabel(budget)
   }
 
   async function open(target: SearchTarget): Promise<void> {
@@ -89,10 +89,10 @@ export function useSearchResults() {
           query: { schedule: target.schedule.id },
         })
         return
-      case 'envelope':
+      case 'budget':
         await router.push({
-          path: '/envelopes',
-          query: { envelope: target.envelope.envelope.id },
+          path: '/budgets',
+          query: { budget: target.budget.budget.id },
         })
     }
   }
@@ -103,7 +103,7 @@ export function useSearchResults() {
     scheduleDetail,
     scheduleCents,
     scheduleBadge,
-    envelopeDetail,
+    budgetDetail,
     open,
   }
 }

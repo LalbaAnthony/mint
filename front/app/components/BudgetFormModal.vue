@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import { envelopeSchema } from '@mint/shared/schemas/envelopes'
-import type { Envelope } from '@mint/shared/types/envelopes'
-import { envelopeFormSchema } from '~~/schemas/forms'
+import { budgetSchema } from '@mint/shared/schemas/budgets'
+import type { Budget } from '@mint/shared/types/budgets'
+import { budgetFormSchema } from '~~/schemas/forms'
 import type { SelectItem } from '~~/types/forms'
 import type {
-  EnvelopeFormModalEmits,
-  EnvelopeFormModalProps,
-  EnvelopeFormState,
+  BudgetFormModalEmits,
+  BudgetFormModalProps,
+  BudgetFormState,
 } from '~~/types/planning'
 
-const props = defineProps<EnvelopeFormModalProps>()
+const props = defineProps<BudgetFormModalProps>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<EnvelopeFormModalEmits>()
+const emit = defineEmits<BudgetFormModalEmits>()
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -22,7 +22,7 @@ const isDesktop = useMediaQuery('(min-width: 1024px)')
 
 const saving = ref(false)
 
-function emptyState(): EnvelopeFormState {
+function emptyState(): BudgetFormState {
   return {
     label: '',
     amount: '',
@@ -33,18 +33,18 @@ function emptyState(): EnvelopeFormState {
   }
 }
 
-function stateFrom(envelope: Envelope): EnvelopeFormState {
+function stateFrom(budget: Budget): BudgetFormState {
   return {
-    label: envelope.label,
-    amount: formatAmountInput(envelope.monthlyAmountCents, locale.value),
-    source: paymentSourceValue(envelope.accountId, envelope.paymentMethodId),
-    carryOver: envelope.carryOver,
-    active: envelope.active,
-    categoryIds: [...envelope.categoryIds],
+    label: budget.label,
+    amount: formatAmountInput(budget.monthlyAmountCents, locale.value),
+    source: paymentSourceValue(budget.accountId, budget.paymentMethodId),
+    carryOver: budget.carryOver,
+    active: budget.active,
+    categoryIds: [...budget.categoryIds],
   }
 }
 
-const state = reactive<EnvelopeFormState>(emptyState())
+const state = reactive<BudgetFormState>(emptyState())
 
 watch(
   open,
@@ -52,9 +52,9 @@ watch(
     if (isOpen) {
       Object.assign(
         state,
-        props.envelope === null ? emptyState() : stateFrom(props.envelope),
+        props.budget === null ? emptyState() : stateFrom(props.budget),
       )
-      if (props.envelope === null) {
+      if (props.budget === null) {
         state.source = paymentSourceValue(referentials.prefilledAccountId, null)
       }
     }
@@ -71,7 +71,7 @@ const sourceItems = computed(() =>
 )
 
 const categoryItems = computed<SelectItem<string>[]>(() => {
-  const own = new Set(props.envelope?.categoryIds ?? [])
+  const own = new Set(props.budget?.categoryIds ?? [])
   return categoryOptionGroups(
     referentials.categories,
     ['expense'],
@@ -85,7 +85,7 @@ const categoryItems = computed<SelectItem<string>[]>(() => {
     )
 })
 
-const schema = computed(() => envelopeFormSchema(locale.value))
+const schema = computed(() => budgetFormSchema(locale.value))
 
 async function submit(): Promise<void> {
   const parsed = schema.value.safeParse(state)
@@ -103,12 +103,12 @@ async function submit(): Promise<void> {
   saving.value = true
   try {
     const saved =
-      props.envelope === null
-        ? await apiCall('POST', '/envelopes', envelopeSchema, body)
+      props.budget === null
+        ? await apiCall('POST', '/budgets', budgetSchema, body)
         : await apiCall(
             'PATCH',
-            `/envelopes/${props.envelope.id}`,
-            envelopeSchema,
+            `/budgets/${props.budget.id}`,
+            budgetSchema,
             body,
           )
     emit('saved', saved)
@@ -124,9 +124,7 @@ async function submit(): Promise<void> {
 <template>
   <UModal
     v-model:open="open"
-    :title="
-      envelope === null ? t('envelopes.createTitle') : t('envelopes.editTitle')
-    "
+    :title="budget === null ? t('budgets.createTitle') : t('budgets.editTitle')"
     :fullscreen="!isDesktop"
   >
     <template #body>
@@ -135,29 +133,29 @@ async function submit(): Promise<void> {
         :validate="validator(schema)"
         :validate-on="['blur']"
         class="flex flex-col gap-4"
-        data-testid="envelope-form"
+        data-testid="budget-form"
         @submit="submit"
       >
-        <AppFormField :label="t('envelopes.fields.label')" name="label">
+        <AppFormField :label="t('budgets.fields.label')" name="label">
           <UInput
             v-model="state.label"
             class="w-full"
-            data-testid="envelope-label"
+            data-testid="budget-label"
           />
         </AppFormField>
-        <AppFormField :label="t('envelopes.fields.amount')" name="amount">
-          <AmountInput v-model="state.amount" data-testid="envelope-amount" />
+        <AppFormField :label="t('budgets.fields.amount')" name="amount">
+          <AmountInput v-model="state.amount" data-testid="budget-amount" />
         </AppFormField>
-        <AppFormField :label="t('envelopes.fields.source')" name="source">
+        <AppFormField :label="t('budgets.fields.source')" name="source">
           <AccountSelect
             v-model="state.source"
             :items="sourceItems"
             class="w-full"
-            data-testid="envelope-source"
+            data-testid="budget-source"
           />
         </AppFormField>
         <AppFormField
-          :label="t('envelopes.fields.categories')"
+          :label="t('budgets.fields.categories')"
           name="categoryIds"
         >
           <USelectMenu
@@ -166,15 +164,15 @@ async function submit(): Promise<void> {
             value-key="value"
             multiple
             class="w-full"
-            data-testid="envelope-categories"
+            data-testid="budget-categories"
           />
         </AppFormField>
         <USwitch
           v-model="state.carryOver"
-          :label="t('envelopes.fields.carryOver')"
-          :description="t('envelopes.fields.carryOverHelp')"
+          :label="t('budgets.fields.carryOver')"
+          :description="t('budgets.fields.carryOverHelp')"
         />
-        <USwitch v-model="state.active" :label="t('envelopes.fields.active')" />
+        <USwitch v-model="state.active" :label="t('budgets.fields.active')" />
         <OfflineGuard block v-slot="{ offline }">
           <ShortcutTooltip shortcut="submit">
             <UButton
@@ -185,7 +183,7 @@ async function submit(): Promise<void> {
               color="primary"
               variant="solid"
               block
-              data-testid="envelope-submit"
+              data-testid="budget-submit"
             />
           </ShortcutTooltip>
         </OfflineGuard>

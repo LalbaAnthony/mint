@@ -167,37 +167,37 @@ test('OPE-05, CHG-106: the account filter keeps its height with the icons of the
   guard.assertClean()
 })
 
-test('ENV-01, ENV-06, ENV-08: create an envelope and see its consumption and the totals of the month', async ({
+test('BUD-01, BUD-06, BUD-08: create a budget and see its consumption and the totals of the month', async ({
   page,
 }) => {
   const guard = guardPage(page)
-  const account = `Courant enveloppes ${Date.now()}`
+  const account = `Courant budgets ${Date.now()}`
   await createAccount(page, account)
 
-  await page.goto('/envelopes')
-  await page.getByTestId('envelopes-add').click()
-  const form = page.getByTestId('envelope-form')
+  await page.goto('/budgets')
+  await page.getByTestId('budgets-add').click()
+  const form = page.getByTestId('budget-form')
   await expect(form).toBeVisible()
-  await page.getByTestId('envelope-label').fill('Courses e2e')
-  await page.getByTestId('envelope-amount').fill('300')
-  await choose(page, 'envelope-source', account)
-  await page.getByTestId('envelope-categories').click()
+  await page.getByTestId('budget-label').fill('Courses e2e')
+  await page.getByTestId('budget-amount').fill('300')
+  await choose(page, 'budget-source', account)
+  await page.getByTestId('budget-categories').click()
   await page.getByRole('option', { name: 'Courses', exact: true }).click()
   await page.keyboard.press('Escape')
-  await page.getByTestId('envelope-submit').click()
+  await page.getByTestId('budget-submit').click()
   await expect(form).toBeHidden()
 
   await recordExpense(page, account, '120', 'Supermarché e2e', 'Courses')
 
   const row = page
-    .getByTestId('envelopes-list')
+    .getByTestId('budgets-list')
     .getByRole('row')
     .filter({ hasText: 'Courses e2e' })
-  await expect(row.getByTestId('envelope-consumed')).toHaveText(
+  await expect(row.getByTestId('budget-consumed')).toHaveText(
     `${euros(12_000)} sur ${euros(30_000)}`,
   )
-  await expect(row.getByTestId('envelope-available')).toHaveText(euros(18_000))
-  await expect(page.getByTestId('envelopes-total-available')).toHaveText(
+  await expect(row.getByTestId('budget-available')).toHaveText(euros(18_000))
+  await expect(page.getByTestId('budgets-total-available')).toHaveText(
     euros(18_000),
   )
   guard.assertClean()

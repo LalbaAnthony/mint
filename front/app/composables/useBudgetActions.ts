@@ -1,14 +1,14 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
-import type { EnvelopeActionHandlers } from '~~/types/planning'
+import type { BudgetActionHandlers } from '~~/types/planning'
 
-export function useEnvelopeActions() {
+export function useBudgetActions() {
   const { t } = useI18n()
   const connectivity = useConnectivityStore()
 
-  return (handlers: EnvelopeActionHandlers): DropdownMenuItem[][] => [
+  return (handlers: BudgetActionHandlers): DropdownMenuItem[][] => [
     [
       {
-        label: t('envelopes.monthAmount'),
+        label: t('budgets.monthAmount'),
         icon: icons.monthAmount,
         disabled: connectivity.offline,
         onSelect: handlers.monthAmount,

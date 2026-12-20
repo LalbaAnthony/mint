@@ -36,7 +36,7 @@ export const apiErrorCodes = [
   'payment_method_archived',
   'category_archived',
   'category_in_use',
-  'category_in_envelope',
+  'category_in_budget',
   'invalid_replacement',
   'operations_before_initial_balance',
   'occurrence_not_editable',

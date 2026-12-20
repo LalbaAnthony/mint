@@ -47,7 +47,7 @@ export default defineNuxtConfig({
         'lucide:ellipsis',
         'lucide:calendar-clock',
         'lucide:repeat',
-        'lucide:mail',
+        'lucide:chart-pie',
         'lucide:file-up',
         'lucide:wand-sparkles',
         'lucide:bell',

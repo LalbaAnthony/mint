@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { EnvelopeBudgetProps } from '~~/types/planning'
+import type { BudgetAmountProps } from '~~/types/planning'
 
-defineProps<EnvelopeBudgetProps>()
+defineProps<BudgetAmountProps>()
 
 const { t } = useI18n()
 const { money, spokenMoney } = useAmountMask()
@@ -12,8 +12,8 @@ const { money, spokenMoney } = useAmountMask()
     <UTooltip
       v-if="line.status.overridden"
       :text="
-        t('envelopes.monthlyReference', {
-          amount: money(line.envelope.monthlyAmountCents),
+        t('budgets.monthlyReference', {
+          amount: money(line.budget.monthlyAmountCents),
         })
       "
     >
@@ -21,22 +21,22 @@ const { money, spokenMoney } = useAmountMask()
         color="neutral"
         variant="soft"
         size="sm"
-        data-testid="envelope-overridden"
+        data-testid="budget-overridden"
       >
-        {{ t('envelopes.overridden') }}
+        {{ t('budgets.overridden') }}
         <span class="sr-only">
           {{
-            t('envelopes.monthlyReference', {
-              amount: spokenMoney(line.envelope.monthlyAmountCents),
+            t('budgets.monthlyReference', {
+              amount: spokenMoney(line.budget.monthlyAmountCents),
             })
           }}
         </span>
       </UBadge>
     </UTooltip>
     <MoneyAmount
-      :cents="line.status.budgetCents"
+      :cents="line.status.amountCents"
       concealable
-      data-testid="envelope-budget"
+      data-testid="budget-row-amount"
     />
   </span>
 </template>

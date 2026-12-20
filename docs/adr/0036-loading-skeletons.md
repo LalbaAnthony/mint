@@ -7,7 +7,7 @@ Statut : acceptée · 22 novembre 2026 · Exigences : NF-UX-01, NF-ACC-01, NF-PW
 Les vues de Mint chargent leurs données après leur affichage (SPA, `ssr: false`). Quatre façons de faire coexistaient, sans aucun indicateur de chargement :
 
 - Un drapeau `ready` posé après `Promise.all` (accueil, calendrier) : vue vide jusqu'à la réponse la plus lente.
-- Un `v-if` sur la réponse autour de tout le contenu (comptes, enveloppes, échéances, abonnements, règles, liste des opérations) : vue vide, y compris les éléments qui ne dépendent pas des données, comme la navigation du mois des enveloppes.
+- Un `v-if` sur la réponse autour de tout le contenu (comptes, budgets, échéances, abonnements, règles, liste des opérations) : vue vide, y compris les éléments qui ne dépendent pas des données, comme la navigation du mois des budgets.
 - Des listes initialisées vides (administration, sessions et passkeys du profil, appareils de notification, catégories, tags, plafonds, historique d'import, modales des relevés, des valorisations, des intérêts et du détail d'échéance) : leur état vide (« Aucune invitation ») s'affichait avant les données.
 - Des rechargements sur place (changement de mois, pagination, filtres, période, périmètre) : les anciennes données restaient affichées sans indicateur alors que l'en-tête annonçait déjà le nouveau contexte.
 

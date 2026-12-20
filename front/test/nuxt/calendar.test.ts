@@ -48,7 +48,7 @@ function day(overrides: Partial<CalendarDay> & { date: string }): CalendarDay {
     balanceCents: 100_000,
     operations: [],
     occurrences: [],
-    envelopeShares: [],
+    budgetShares: [],
     ...overrides,
   }
 }

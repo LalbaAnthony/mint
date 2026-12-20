@@ -50,7 +50,7 @@ const isUsed = computed(
     usage.value !== null &&
     usage.value.operations +
       usage.value.schedules +
-      usage.value.envelopes +
+      usage.value.budgets +
       usage.value.rules >
       0,
 )

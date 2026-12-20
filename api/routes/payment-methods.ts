@@ -163,7 +163,7 @@ export const paymentMethodUsageRoute = defineUserRoute({
   method: 'get',
   path: '/payment-methods/:id/usage',
   summary:
-    'Count the operations, schedules and envelopes referencing a payment method',
+    'Count the operations, schedules and budgets referencing a payment method',
   tag,
   body: noBody,
   params: resourceIdParamsSchema,
@@ -191,7 +191,7 @@ export const deletePaymentMethodRoute = defineUserRoute({
     204: { description: 'Payment method deleted' },
     ...resourceErrors,
     409: errorResponse(
-      'Operations, schedules or envelopes reference the payment method',
+      'Operations, schedules or budgets reference the payment method',
     ),
   },
   handle: async ({ app, user, params }) => {

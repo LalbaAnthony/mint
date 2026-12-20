@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { envelopeMonthResponseSchema } from '@mint/shared/schemas/envelopes'
+import { budgetMonthResponseSchema } from '@mint/shared/schemas/budgets'
 import { operationListResponseSchema } from '@mint/shared/schemas/operations'
 import { scheduleListResponseSchema } from '@mint/shared/schemas/schedules'
 import { createTestContext } from '../tests/context.js'
@@ -10,7 +10,7 @@ import {
   createPaymentMethod,
   createSchedule,
   createSubcategory,
-  envelopeBody,
+  budgetBody,
   expenseScheduleBody,
   signedInClient,
 } from '../tests/fixtures.js'
@@ -31,7 +31,7 @@ function client(): Promise<TestClient> {
 }
 
 describe('CPT-07 account deletion', () => {
-  it('refuses to delete an account with operations, then one referenced by a schedule or an envelope', async () => {
+  it('refuses to delete an account with operations, then one referenced by a schedule or a budget', async () => {
     const user = await client()
     const withOperations = await createAccount(user)
     await createOperation(user, withOperations)
@@ -43,17 +43,17 @@ describe('CPT-07 account deletion', () => {
         paymentMethodId: cardId,
       }),
     )
-    const enveloped = await createAccount(user, { name: 'Boursorama' })
+    const budgeted = await createAccount(user, { name: 'Boursorama' })
     await user.post(
-      '/envelopes',
-      envelopeBody(enveloped, [await categoryId(user, 'Courses')]),
+      '/budgets',
+      budgetBody(budgeted, [await categoryId(user, 'Courses')]),
     )
     const free = await createAccount(user, { name: 'Libre' })
 
     expect((await user.get(`/accounts/${scheduled}/usage`)).body).toEqual({
       operations: 0,
       schedules: 1,
-      envelopes: 0,
+      budgets: 0,
       rules: 0,
     })
     expect((await user.delete(`/accounts/${withOperations}`)).body).toEqual({
@@ -62,7 +62,7 @@ describe('CPT-07 account deletion', () => {
     expect((await user.delete(`/accounts/${scheduled}`)).body).toEqual({
       error: 'account_in_use',
     })
-    expect((await user.delete(`/accounts/${enveloped}`)).body).toEqual({
+    expect((await user.delete(`/accounts/${budgeted}`)).body).toEqual({
       error: 'account_in_use',
     })
     expect((await user.delete(`/accounts/${free}`)).status).toBe(204)
@@ -98,7 +98,7 @@ describe('PAY payment method deletion', () => {
       {
         operations: 1,
         schedules: 0,
-        envelopes: 0,
+        budgets: 0,
         rules: 0,
       },
     )
@@ -110,7 +110,7 @@ describe('PAY payment method deletion', () => {
 })
 
 describe('CAT-07 category deletion with reassignment', () => {
-  it('requires a replacement for a used category and moves operations, schedules and the envelope to it', async () => {
+  it('requires a replacement for a used category and moves operations, schedules and the budget to it', async () => {
     const user = await client()
     const accountId = await createAccount(user)
     const groceries = await categoryId(user, 'Courses')
@@ -118,7 +118,7 @@ describe('CAT-07 category deletion with reassignment', () => {
     const food = await categoryId(user, 'Alimentation')
     await createOperation(user, accountId, { categoryId: drive })
     await createSchedule(user, expenseScheduleBody(accountId, groceries))
-    await user.post('/envelopes', envelopeBody(accountId, [groceries]))
+    await user.post('/budgets', budgetBody(accountId, [groceries]))
 
     const usage = await user.get(`/categories/${groceries}/usage`)
     const withoutReplacement = await user.delete(`/categories/${groceries}`)
@@ -135,7 +135,7 @@ describe('CAT-07 category deletion with reassignment', () => {
     expect(usage.body).toEqual({
       operations: 1,
       schedules: 1,
-      envelopes: 1,
+      budgets: 1,
       rules: 0,
     })
     expect(withoutReplacement.body).toEqual({ error: 'category_in_use' })
@@ -148,40 +148,37 @@ describe('CAT-07 category deletion with reassignment', () => {
     const schedules = scheduleListResponseSchema.parse(
       (await user.get('/schedules')).body,
     )
-    const envelopes = envelopeMonthResponseSchema.parse(
-      (await user.get('/envelopes')).body,
+    const budgets = budgetMonthResponseSchema.parse(
+      (await user.get('/budgets')).body,
     )
     expect(operations.items.map((item) => item.categoryId)).toEqual([food])
     expect(schedules.schedules.map((item) => item.categoryId)).toEqual([food])
-    expect(envelopes.lines.map((line) => line.envelope.categoryIds)).toEqual([
+    expect(budgets.lines.map((line) => line.budget.categoryIds)).toEqual([
       [food],
     ])
   })
 
-  it('drops the envelope membership when the replacement already belongs to an envelope', async () => {
+  it('drops the budget membership when the replacement already belongs to a budget', async () => {
     const user = await client()
     const accountId = await createAccount(user)
     const groceries = await categoryId(user, 'Courses')
     const food = await categoryId(user, 'Alimentation')
-    await user.post('/envelopes', envelopeBody(accountId, [groceries]))
+    await user.post('/budgets', budgetBody(accountId, [groceries]))
     await user.post(
-      '/envelopes',
-      envelopeBody(accountId, [food], { label: 'Alimentation' }),
+      '/budgets',
+      budgetBody(accountId, [food], { label: 'Alimentation' }),
     )
 
     const deleted = await user.delete(
       `/categories/${groceries}?replacementId=${food}`,
     )
-    const envelopes = envelopeMonthResponseSchema.parse(
-      (await user.get('/envelopes')).body,
+    const budgets = budgetMonthResponseSchema.parse(
+      (await user.get('/budgets')).body,
     )
 
     expect(deleted.status).toBe(204)
     expect(
-      envelopes.lines.map((line) => [
-        line.envelope.label,
-        line.envelope.categoryIds,
-      ]),
+      budgets.lines.map((line) => [line.budget.label, line.budget.categoryIds]),
     ).toEqual([
       ['Courses', []],
       ['Alimentation', [food]],

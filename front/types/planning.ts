@@ -1,10 +1,10 @@
 import type { Account } from '@mint/shared/types/accounts'
 import type { Category, CategoryKind } from '@mint/shared/types/categories'
 import type {
-  Envelope,
-  EnvelopeMonthLine,
-  EnvelopeMonthStatusView,
-} from '@mint/shared/types/envelopes'
+  Budget,
+  BudgetMonthLine,
+  BudgetMonthStatusView,
+} from '@mint/shared/types/budgets'
 import type {
   Operation,
   OperationDirection,
@@ -124,7 +124,7 @@ export type OccurrenceFormState = {
   effectiveDate: string
 }
 
-export type EnvelopeFormState = {
+export type BudgetFormState = {
   label: string
   amount: string
   source: PaymentSourceValue | undefined
@@ -133,7 +133,7 @@ export type EnvelopeFormState = {
   categoryIds: string[]
 }
 
-export type EnvelopeTone = 'primary' | 'warning' | 'error'
+export type BudgetTone = 'primary' | 'warning' | 'error'
 
 export type PlanningMarkerKind = 'manual' | 'subscription'
 
@@ -207,51 +207,51 @@ export type OccurrenceFormModalEmits = {
   saved: [occurrence: ScheduleOccurrence]
 }
 
-export interface EnvelopeFormModalProps {
-  envelope: Envelope | null
+export interface BudgetFormModalProps {
+  budget: Budget | null
   takenCategoryIds: string[]
 }
 
-export type EnvelopeFormModalEmits = {
-  saved: [envelope: Envelope]
+export type BudgetFormModalEmits = {
+  saved: [budget: Budget]
 }
 
-export interface EnvelopeRowProps {
-  line: EnvelopeMonthLine
+export interface BudgetRowProps {
+  line: BudgetMonthLine
   currentMonth: boolean
   highlighted?: boolean
 }
 
-export type EnvelopeRowEmits = {
-  edit: [envelope: Envelope]
-  delete: [envelope: Envelope]
-  monthAmount: [line: EnvelopeMonthLine]
+export type BudgetRowEmits = {
+  edit: [budget: Budget]
+  delete: [budget: Budget]
+  monthAmount: [line: BudgetMonthLine]
 }
 
-export type EnvelopeActionHandlers = {
+export type BudgetActionHandlers = {
   monthAmount: () => void
   edit: () => void
   delete: () => void
 }
 
-export interface EnvelopeConsumptionProps {
-  status: EnvelopeMonthStatusView
+export interface BudgetConsumptionProps {
+  status: BudgetMonthStatusView
 }
 
-export interface EnvelopeBudgetProps {
-  line: EnvelopeMonthLine
+export interface BudgetAmountProps {
+  line: BudgetMonthLine
 }
 
-export type EnvelopeMonthAmountFormState = {
+export type BudgetMonthAmountFormState = {
   amount: string
 }
 
-export interface EnvelopeMonthAmountModalProps {
-  line: EnvelopeMonthLine | null
+export interface BudgetMonthAmountModalProps {
+  line: BudgetMonthLine | null
   month: string
 }
 
-export type EnvelopeMonthAmountModalEmits = {
+export type BudgetMonthAmountModalEmits = {
   saved: [label: string]
 }
 

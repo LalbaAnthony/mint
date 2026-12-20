@@ -4,7 +4,7 @@ Statut : acceptée · 14 novembre 2026 · Exigences : CPT-01 à CPT-04, CPT-07, 
 
 ## Contexte
 
-Le lot 1 livre les référentiels (comptes, moyens de paiement, catégories) et la vue « Où est mon argent ». Le cahier des charges laisse plusieurs points ouverts : le produit réglementé dont LIV-01 a besoin pour préremplir un plafond, la catégorie système Ajustement qui n'est ni une dépense ni un revenu, la réversibilité de l'archivage et ses effets en cascade, la place de ces écrans dans une navigation qui ne les prévoit pas, le réglage de l'ordre d'affichage. Les tables d'opérations, d'échéances, d'enveloppes et de règles n'existent pas encore. Les arbitrages ci-dessous sont ceux du porteur du projet.
+Le lot 1 livre les référentiels (comptes, moyens de paiement, catégories) et la vue « Où est mon argent ». Le cahier des charges laisse plusieurs points ouverts : le produit réglementé dont LIV-01 a besoin pour préremplir un plafond, la catégorie système Ajustement qui n'est ni une dépense ni un revenu, la réversibilité de l'archivage et ses effets en cascade, la place de ces écrans dans une navigation qui ne les prévoit pas, le réglage de l'ordre d'affichage. Les tables d'opérations, d'échéances, de budgets et de règles n'existent pas encore. Les arbitrages ci-dessous sont ceux du porteur du projet.
 
 ## Décision
 

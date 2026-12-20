@@ -150,7 +150,7 @@ export interface SkeletonTableRow {
   index: number
 }
 
-export interface EnvelopeRowSkeletonProps {
+export interface BudgetRowSkeletonProps {
   index: number
 }
 

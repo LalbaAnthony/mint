@@ -1,6 +1,6 @@
 import type { AccountInput } from '../types/accounts.js'
 import type { CategoryInput } from '../types/categories.js'
-import type { EnvelopeInput } from '../types/envelopes.js'
+import type { BudgetInput } from '../types/budgets.js'
 import type { ForecastInput } from '../types/forecast.js'
 import type {
   CategorizedPosting,
@@ -134,11 +134,9 @@ export const categories: CategoryInput[] = [
   category({ id: 'adjustment', kind: 'adjustment', expenseGroup: null }),
 ]
 
-export function envelope(
-  overrides: Partial<EnvelopeInput> = {},
-): EnvelopeInput {
+export function budget(overrides: Partial<BudgetInput> = {}): BudgetInput {
   return {
-    id: 'envelope',
+    id: 'budget',
     label: 'Courses',
     accountId: 'current',
     monthlyAmountCents: 30_000,
@@ -160,7 +158,7 @@ export function forecastInput(
     accounts: [account()],
     operations: [],
     schedules: [],
-    envelopes: [],
+    budgets: [],
     categories,
     interestCategoryId: 'interest',
     ...overrides,

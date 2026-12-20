@@ -69,7 +69,7 @@ export const monthlyReportRoute = defineUserRoute({
   method: 'get',
   path: '/dashboard/monthly',
   summary:
-    'Incomes and expenses per month: the 12 last months in real, the current month completed by its planned rest, the months of the horizon planned (occurrences and envelopes), internal transfers excluded (DSH-03)',
+    'Incomes and expenses per month: the 12 last months in real, the current month completed by its planned rest, the months of the horizon planned (occurrences and budgets), internal transfers excluded (DSH-03)',
   tag,
   body: noBody,
   params: noParams,

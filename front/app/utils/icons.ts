@@ -10,7 +10,7 @@ export const icons = {
   more: 'lucide:ellipsis',
   schedules: 'lucide:calendar-clock',
   subscriptions: 'lucide:repeat',
-  envelopes: 'lucide:mail',
+  budgets: 'lucide:chart-pie',
   import: 'lucide:file-up',
   rules: 'lucide:wand-sparkles',
   notifications: 'lucide:bell',

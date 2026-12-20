@@ -3,9 +3,9 @@ import type { Transaction } from 'sequelize'
 import type { AccountInput } from '@mint/shared/types/accounts'
 import type { CategoryInput } from '@mint/shared/types/categories'
 import type {
-  EnvelopeInput,
-  EnvelopeMonthOverride,
-} from '@mint/shared/types/envelopes'
+  BudgetInput,
+  BudgetMonthOverride,
+} from '@mint/shared/types/budgets'
 import type { InterestSettings } from '@mint/shared/types/interest'
 import type {
   OccurrenceException,
@@ -18,7 +18,7 @@ import { parisDate } from '../clock.js'
 import type {
   AccountModel,
   CategoryModel,
-  EnvelopeModel,
+  BudgetModel,
   PaymentMethodModel,
   ScheduleModel,
   ScheduleOccurrenceModel,
@@ -303,66 +303,66 @@ export async function loadCategoryInputs(
   return categories.map(toCategoryInput)
 }
 
-export async function loadEnvelopeCategoryIds(
+export async function loadBudgetCategoryIds(
   data: DataAccess,
-  envelopeIds: readonly string[],
+  budgetIds: readonly string[],
   transaction?: Transaction,
 ): Promise<Map<string, string[]>> {
   const grouped = new Map<string, string[]>()
-  if (envelopeIds.length === 0) {
+  if (budgetIds.length === 0) {
     return grouped
   }
-  const rows = await data.models.EnvelopeCategory.findAll({
-    where: { envelopeId: { [Op.in]: [...envelopeIds] } },
+  const rows = await data.models.BudgetCategory.findAll({
+    where: { budgetId: { [Op.in]: [...budgetIds] } },
     order: [['createdAt', 'ASC']],
     transaction,
   })
   for (const row of rows) {
-    grouped.set(row.envelopeId, [
-      ...(grouped.get(row.envelopeId) ?? []),
+    grouped.set(row.budgetId, [
+      ...(grouped.get(row.budgetId) ?? []),
       row.categoryId,
     ])
   }
   return grouped
 }
 
-export async function loadEnvelopeMonthOverrides(
+export async function loadBudgetMonthOverrides(
   data: DataAccess,
-  envelopeIds: readonly string[],
+  budgetIds: readonly string[],
   transaction?: Transaction,
-): Promise<Map<string, EnvelopeMonthOverride[]>> {
-  const grouped = new Map<string, EnvelopeMonthOverride[]>()
-  if (envelopeIds.length === 0) {
+): Promise<Map<string, BudgetMonthOverride[]>> {
+  const grouped = new Map<string, BudgetMonthOverride[]>()
+  if (budgetIds.length === 0) {
     return grouped
   }
-  const rows = await data.models.EnvelopeMonthOverride.findAll({
-    where: { envelopeId: { [Op.in]: [...envelopeIds] } },
+  const rows = await data.models.BudgetMonthOverride.findAll({
+    where: { budgetId: { [Op.in]: [...budgetIds] } },
     order: [['month', 'ASC']],
     transaction,
   })
   for (const row of rows) {
-    grouped.set(row.envelopeId, [
-      ...(grouped.get(row.envelopeId) ?? []),
+    grouped.set(row.budgetId, [
+      ...(grouped.get(row.budgetId) ?? []),
       { month: row.month, amountCents: row.amountCents },
     ])
   }
   return grouped
 }
 
-export function toEnvelopeInput(
-  envelope: EnvelopeModel,
+export function toBudgetInput(
+  budget: BudgetModel,
   categoryIds: readonly string[],
   paymentMethods: ReadonlyMap<string, PaymentMethodModel>,
-  monthOverrides: readonly EnvelopeMonthOverride[],
-): EnvelopeInput {
+  monthOverrides: readonly BudgetMonthOverride[],
+): BudgetInput {
   return {
-    id: envelope.id,
-    label: envelope.label,
-    accountId: resolvedAccountId(envelope, paymentMethods),
-    monthlyAmountCents: envelope.monthlyAmountCents,
-    carryOver: envelope.carryOver,
-    active: envelope.active,
-    createdOn: envelope.createdOn,
+    id: budget.id,
+    label: budget.label,
+    accountId: resolvedAccountId(budget, paymentMethods),
+    monthlyAmountCents: budget.monthlyAmountCents,
+    carryOver: budget.carryOver,
+    active: budget.active,
+    createdOn: budget.createdOn,
     categoryIds: [...categoryIds],
     monthOverrides: [...monthOverrides],
   }

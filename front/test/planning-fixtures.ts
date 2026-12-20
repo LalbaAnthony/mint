@@ -3,9 +3,9 @@ import { accountUsages } from '@mint/shared/schemas/accounts'
 import type { Account, AccountOverview } from '@mint/shared/types/accounts'
 import type { Category } from '@mint/shared/types/categories'
 import type {
-  EnvelopeMonthLine,
-  EnvelopeMonthResponse,
-} from '@mint/shared/types/envelopes'
+  BudgetMonthLine,
+  BudgetMonthResponse,
+} from '@mint/shared/types/budgets'
 import type { Operation } from '@mint/shared/types/operations'
 import type { PaymentMethod } from '@mint/shared/types/payment-methods'
 import type { Schedule } from '@mint/shared/types/schedules'
@@ -23,7 +23,7 @@ export const ids = {
   operation: '00000000-0000-4000-8000-0000000000d1',
   transferGroup: '00000000-0000-4000-8000-0000000000e1',
   schedule: '00000000-0000-4000-8000-0000000000f1',
-  envelope: '00000000-0000-4000-8000-0000000000f2',
+  budget: '00000000-0000-4000-8000-0000000000f2',
   holidays: '00000000-0000-4000-8000-0000000000a7',
 }
 
@@ -226,13 +226,13 @@ export function schedule(overrides: Partial<Schedule> = {}): Schedule {
   }
 }
 
-export function envelopeLine(
+export function budgetLine(
   consumedCents: number,
-  overrides: Partial<EnvelopeMonthLine['status']> = {},
-): EnvelopeMonthLine {
+  overrides: Partial<BudgetMonthLine['status']> = {},
+): BudgetMonthLine {
   return {
-    envelope: {
-      id: ids.envelope,
+    budget: {
+      id: ids.budget,
       label: 'Courses',
       monthlyAmountCents: 30_000,
       accountId: ids.current,
@@ -243,7 +243,7 @@ export function envelopeLine(
       createdAt: '2026-10-01T10:00:00.000Z',
     },
     status: {
-      budgetCents: 30_000,
+      amountCents: 30_000,
       overridden: false,
       carriedOverCents: 0,
       consumedCents,
@@ -254,10 +254,10 @@ export function envelopeLine(
   }
 }
 
-export function envelopeMonth(
-  lines: EnvelopeMonthLine[],
+export function budgetMonth(
+  lines: BudgetMonthLine[],
   month = '2026-11-01',
-): EnvelopeMonthResponse {
+): BudgetMonthResponse {
   const isCurrent = month === '2026-11-01'
   return {
     month,
@@ -270,13 +270,13 @@ export function envelopeMonth(
     ),
     totals: lines.reduce(
       (totals, { status }) => ({
-        budgetCents: totals.budgetCents + status.budgetCents,
+        amountCents: totals.amountCents + status.amountCents,
         carriedOverCents: totals.carriedOverCents + status.carriedOverCents,
         consumedCents: totals.consumedCents + status.consumedCents,
         availableCents: totals.availableCents + status.availableCents,
       }),
       {
-        budgetCents: 0,
+        amountCents: 0,
         carriedOverCents: 0,
         consumedCents: 0,
         availableCents: 0,

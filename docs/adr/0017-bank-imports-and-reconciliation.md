@@ -37,7 +37,7 @@ Relevés (CPT-05, CPT-08) : un relevé par compte et par date, daté au plus auj
 Tableau de bord :
 
 - DSH-02 : période du mois (navigation de mois en mois) ou personnalisée ; groupes puis catégories de premier niveau au clic, nuances de la palette du groupe dans l'ordre d'affichage, hachure au-delà de huit catégories ; écart défavorable (Needs ou Wants au-dessus de la cible, Save en dessous) en `text-warning`.
-- DSH-03 : les 11 mois précédents en réel, le mois en cours en réel à date complété par son reste prévu (occurrences, parts d'enveloppe et opérations futures déjà saisies), puis les mois de l'horizon en prévu ; la part prévue est hachurée et empilée sur la part réelle.
+- DSH-03 : les 11 mois précédents en réel, le mois en cours en réel à date complété par son reste prévu (occurrences, parts de budget et opérations futures déjà saisies), puis les mois de l'horizon en prévu ; la part prévue est hachurée et empilée sur la part réelle.
 - DSH-04 : comptes dont le solde prévisionnel passe sous le seuil dans les 7 prochains jours, paiements manuels à venir (lien vers le jour de la prochaine occurrence dans le calendrier), opérations à catégoriser (lien vers la liste filtrée) et propositions de rapprochement des lots d'import en attente (lien vers le dernier lot).
 
 ## Conséquences

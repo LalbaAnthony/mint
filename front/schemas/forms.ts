@@ -272,7 +272,7 @@ export function occurrenceFormSchema(locale: string) {
     })
 }
 
-export function envelopeFormSchema(locale: string) {
+export function budgetFormSchema(locale: string) {
   return z.object({
     label: labelSchema,
     amount: positiveAmountInputSchema(locale),
@@ -283,7 +283,7 @@ export function envelopeFormSchema(locale: string) {
   })
 }
 
-export function envelopeMonthAmountFormSchema(locale: string) {
+export function budgetMonthAmountFormSchema(locale: string) {
   return z.object({
     amount: amountInputSchema(locale).refine((cents) => cents >= 0, {
       error: 'amount_out_of_range',

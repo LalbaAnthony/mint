@@ -44,7 +44,7 @@ describe('CPT-07 account deletion', () => {
       [`GET /accounts/${ids.current}/usage`]: () => ({
         operations: 3,
         schedules: 0,
-        envelopes: 0,
+        budgets: 0,
         rules: 0,
       }),
     })
@@ -68,14 +68,14 @@ describe('CPT-07 account deletion', () => {
     expect(confirmButton()?.disabled).toBe(true)
   })
 
-  it('names the schedules and envelopes that still use a payment method', async () => {
+  it('names the schedules and budgets that still use a payment method', async () => {
     installFakeApi(fetchMock, {
       'GET /accounts/overview': () => overview([account()]),
       'GET /payment-methods': () => [card],
       [`GET /payment-methods/${ids.card}/usage`]: () => ({
         operations: 0,
         schedules: 2,
-        envelopes: 1,
+        budgets: 1,
         rules: 0,
       }),
     })
@@ -93,7 +93,7 @@ describe('CPT-07 account deletion', () => {
 
     await vi.waitFor(() => {
       expect(document.body.textContent).toContain(
-        'Carte CA ne peut pas être supprimé : 2 échéances, 1 enveloppe',
+        'Carte CA ne peut pas être supprimé : 2 échéances, 1 budget',
       )
     })
     expect(confirmButton()?.disabled).toBe(true)
@@ -118,7 +118,7 @@ describe('CAT-07 category deletion', () => {
     const { wrapper } = await mountModal({
       operations: 4,
       schedules: 1,
-      envelopes: 1,
+      budgets: 1,
       rules: 0,
     })
 
@@ -126,7 +126,7 @@ describe('CAT-07 category deletion', () => {
       expect(findInBody('[data-testid="category-replacement"]')).not.toBeNull()
     })
     expect(document.body.textContent).toContain(
-      'Elle est utilisée par 4 opérations, 1 échéance, 1 enveloppe',
+      'Elle est utilisée par 4 opérations, 1 échéance, 1 budget',
     )
     expect(confirmButton()?.disabled).toBe(true)
     expect(
@@ -136,7 +136,7 @@ describe('CAT-07 category deletion', () => {
 
   it('deletes an unused category directly', async () => {
     const { api, wrapper } = await mountModal(
-      { operations: 0, schedules: 0, envelopes: 0, rules: 0 },
+      { operations: 0, schedules: 0, budgets: 0, rules: 0 },
       { [`DELETE /categories/${ids.groceries}`]: () => undefined },
     )
     await vi.waitFor(() => {

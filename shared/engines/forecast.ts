@@ -28,7 +28,7 @@ import {
   laterDate,
   monthEnd,
 } from './dates.js'
-import { envelopeCategoryIndex, envelopeDailyShares } from './envelopes.js'
+import { budgetCategoryIndex, budgetDailyShares } from './budgets.js'
 import {
   activeAccountsById,
   postingMovements,
@@ -318,13 +318,13 @@ export function computeForecast(input: ForecastInput): Forecast {
     }
   }
 
-  const shares = envelopeDailyShares({
+  const shares = budgetDailyShares({
     today: startDate,
     endDate,
-    envelopes: input.envelopes.filter((envelope) =>
-      activeAccountIds.has(envelope.accountId),
+    budgets: input.budgets.filter((budget) =>
+      activeAccountIds.has(budget.accountId),
     ),
-    categoryIndex: envelopeCategoryIndex(input.envelopes, input.categories),
+    categoryIndex: budgetCategoryIndex(input.budgets, input.categories),
     operations: input.operations,
     commitments: projected.flatMap(({ occurrence, movements }) =>
       movements.map((movement) => ({
@@ -337,8 +337,8 @@ export function computeForecast(input: ForecastInput): Forecast {
   for (const share of shares) {
     if (share.amountCents !== 0) {
       recordFlow(flows, share.accountId, share.date, {
-        source: 'envelope',
-        envelopeId: share.envelopeId,
+        source: 'budget',
+        budgetId: share.budgetId,
         label: share.label,
         amountCents: -share.amountCents,
       })

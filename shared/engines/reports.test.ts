@@ -3,7 +3,7 @@ import {
   account,
   categories,
   category,
-  envelope,
+  budget,
   expensePosting,
   forecastInput,
   incomePosting,
@@ -251,7 +251,7 @@ describe('monthlyIncomeExpenses (DSH-03, real months)', () => {
 })
 
 describe('forecastMonthlyIncomeExpenses (DSH-03)', () => {
-  it('adds the planned incomes, expenses and envelope shares per month, transfers excluded', () => {
+  it('adds the planned incomes, expenses and budget shares per month, transfers excluded', () => {
     const operations = [
       operation({
         id: 'future-refund',
@@ -302,7 +302,7 @@ describe('forecastMonthlyIncomeExpenses (DSH-03)', () => {
             recurrence: recurrence({ startDate: '2026-11-06' }),
           }),
         ],
-        envelopes: [envelope({ monthlyAmountCents: 2_000 })],
+        budgets: [budget({ monthlyAmountCents: 2_000 })],
       }),
     )
 

@@ -40,9 +40,8 @@ async function snapshotOf(
     occurrences: (
       await client.get(`/schedules/${resources.scheduleId}/occurrences`)
     ).body,
-    envelopes: (await client.get('/envelopes')).body,
-    envelopeMonth: (await client.get(`/envelopes?month=${isolationMonth}`))
-      .body,
+    budgets: (await client.get('/budgets')).body,
+    budgetMonth: (await client.get(`/budgets?month=${isolationMonth}`)).body,
     rules: (await client.get('/rules')).body,
     tags: (await client.get('/tags')).body,
     notifications: (await client.get('/notifications')).body,
@@ -145,7 +144,7 @@ function aliceSchedule(accountId: string, categoryId: string) {
   }
 }
 
-function aliceEnvelope(accountId: string, categoryIds: string[]) {
+function aliceBudget(accountId: string, categoryIds: string[]) {
   return {
     label: 'Alice',
     monthlyAmountCents: 1_000,
@@ -591,7 +590,7 @@ const scenarios: Record<string, Scenario> = {
       accounts: [],
       operations: { items: [], total: 0 },
       schedules: [],
-      envelopes: [],
+      budgets: [],
     })
     await ownListOnly('/search?q=Bob%20tag&amountCents=1000')(actors)
     await ownListOnly('/search?q=Logement&amountCents=5000')(actors)
@@ -735,41 +734,41 @@ const scenarios: Record<string, Scenario> = {
     'delete',
     ({ scheduleId }) => `/schedules/${scheduleId}/occurrences/2026-12-01`,
   ),
-  'get /envelopes': ownListOnly('/envelopes'),
-  'post /envelopes': async (actors) => {
+  'get /budgets': ownListOnly('/budgets'),
+  'post /budgets': async (actors) => {
     const aliceAccount = await createAliceAccount(actors)
     const restaurants = await findAliceCategory(actors, 'Restaurants')
     expectNotFound(
       await actors.aliceClient.post(
-        '/envelopes',
-        aliceEnvelope(actors.bobResources.accountId, [restaurants.id]),
+        '/budgets',
+        aliceBudget(actors.bobResources.accountId, [restaurants.id]),
       ),
     )
     expectNotFound(
       await actors.aliceClient.post(
-        '/envelopes',
-        aliceEnvelope(aliceAccount, [actors.bobResources.envelopeCategoryId]),
+        '/budgets',
+        aliceBudget(aliceAccount, [actors.bobResources.budgetCategoryId]),
       ),
     )
     await expectBobDataUntouched(actors)
   },
-  'patch /envelopes/:id': crossAccess(
+  'patch /budgets/:id': crossAccess(
     'patch',
-    ({ envelopeId }) => `/envelopes/${envelopeId}`,
+    ({ budgetId }) => `/budgets/${budgetId}`,
     () => ({ label: 'Taken over' }),
   ),
-  'delete /envelopes/:id': crossAccess(
+  'delete /budgets/:id': crossAccess(
     'delete',
-    ({ envelopeId }) => `/envelopes/${envelopeId}`,
+    ({ budgetId }) => `/budgets/${budgetId}`,
   ),
-  'post /envelopes/:id/months/:month': crossAccess(
+  'post /budgets/:id/months/:month': crossAccess(
     'post',
-    ({ envelopeId }) => `/envelopes/${envelopeId}/months/${isolationMonth}`,
+    ({ budgetId }) => `/budgets/${budgetId}/months/${isolationMonth}`,
     () => ({ amountCents: 1 }),
   ),
-  'delete /envelopes/:id/months/:month': crossAccess(
+  'delete /budgets/:id/months/:month': crossAccess(
     'delete',
-    ({ envelopeId }) => `/envelopes/${envelopeId}/months/${isolationMonth}`,
+    ({ budgetId }) => `/budgets/${budgetId}/months/${isolationMonth}`,
   ),
   'get /forecast/curve': crossRead(
     ({ accountId }) => `/forecast/curve?accountId=${accountId}`,
@@ -1246,12 +1245,12 @@ async function createBobResources(
     '/schedules',
     aliceSchedule(account.body.id, category.id),
   )
-  const envelope = await bobClient.post(
-    '/envelopes',
-    aliceEnvelope(account.body.id, [groceries.id]),
+  const budget = await bobClient.post(
+    '/budgets',
+    aliceBudget(account.body.id, [groceries.id]),
   )
-  const envelopeMonth = await bobClient.post(
-    `/envelopes/${envelope.body.id}/months/${isolationMonth}`,
+  const budgetMonth = await bobClient.post(
+    `/budgets/${budget.body.id}/months/${isolationMonth}`,
     { amountCents: 12_345 },
   )
   const statement = await bobClient.post(
@@ -1270,8 +1269,8 @@ async function createBobResources(
     operation.status !== 201 ||
     transfer.status !== 201 ||
     schedule.status !== 201 ||
-    envelope.status !== 201 ||
-    envelopeMonth.status !== 200 ||
+    budget.status !== 201 ||
+    budgetMonth.status !== 200 ||
     rule.status !== 201 ||
     statement.status !== 201 ||
     batch.status !== 201
@@ -1282,11 +1281,11 @@ async function createBobResources(
     accountId: account.body.id,
     paymentMethodId: paymentMethod.body.id,
     categoryId: category.id,
-    envelopeCategoryId: groceries.id,
+    budgetCategoryId: groceries.id,
     operationId: operation.body.id,
     transferGroupId: transfer.body.transferGroupId,
     scheduleId: schedule.body.id,
-    envelopeId: envelope.body.id,
+    budgetId: budget.body.id,
     ruleId: rule.body.id,
     statementId: statement.body.id,
     importBatchId: batch.body.batch.id,

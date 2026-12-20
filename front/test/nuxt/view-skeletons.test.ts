@@ -7,7 +7,7 @@ import AccountsPage from '~/pages/accounts/index.vue'
 import AdminPage from '~/pages/admin/index.vue'
 import SearchPage from '~/pages/search/index.vue'
 import CalendarPage from '~/pages/calendar/index.vue'
-import EnvelopesPage from '~/pages/envelopes/index.vue'
+import BudgetsPage from '~/pages/budgets/index.vue'
 import OperationsPage from '~/pages/operations/index.vue'
 import RulesPage from '~/pages/rules/index.vue'
 import SchedulesPage from '~/pages/schedules/index.vue'
@@ -15,8 +15,8 @@ import SubscriptionsPage from '~/pages/subscriptions/index.vue'
 import { apiFailure, installFakeApi } from '../fake-api'
 import {
   account,
-  envelopeLine,
-  envelopeMonth,
+  budgetLine,
+  budgetMonth,
   holidaysTag,
   referentialHandlers,
   setViewportWidth,
@@ -197,26 +197,26 @@ describe('list views skeletons (CHG-47, CHG-48)', () => {
     ).toHaveLength(3)
   })
 
-  it('shows the month navigation at once and the envelopes skeleton on a month change', async () => {
+  it('shows the month navigation at once and the budgets skeleton on a month change', async () => {
     installFakeApi(fetchMock, {
       ...referentialHandlers(),
-      'GET /envelopes': () => envelopeMonth([envelopeLine(0)]),
-      'GET /envelopes?month=2026-12-01': never,
+      'GET /budgets': () => budgetMonth([budgetLine(0)]),
+      'GET /budgets?month=2026-12-01': never,
     })
 
-    const wrapper = await mountView(EnvelopesPage, '/envelopes')
+    const wrapper = await mountView(BudgetsPage, '/budgets')
 
-    expect(wrapper.find('[data-testid="envelopes-month"]').text()).not.toBe('')
+    expect(wrapper.find('[data-testid="budgets-month"]').text()).not.toBe('')
     await vi.waitFor(() => {
-      expect(wrapper.find('[data-testid="envelopes-list"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="budgets-list"]').exists()).toBe(true)
     })
-    await wrapper.get('[data-testid="envelopes-next"]').trigger('click')
+    await wrapper.get('[data-testid="budgets-next"]').trigger('click')
     await vi.waitFor(() => {
       expect(
-        wrapper.find('[data-testid="envelopes-list-skeleton"]').exists(),
+        wrapper.find('[data-testid="budgets-list-skeleton"]').exists(),
       ).toBe(true)
     })
-    expect(wrapper.get('[data-testid="envelopes-month"]').text()).toBe(
+    expect(wrapper.get('[data-testid="budgets-month"]').text()).toBe(
       'décembre 2026',
     )
   })

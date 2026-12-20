@@ -1,6 +1,6 @@
 import type { Category, CategoryKind } from '@mint/shared/types/categories'
 import type { Schedule } from '@mint/shared/types/schedules'
-import type { CategoryOptionGroup, EnvelopeTone } from '~~/types/planning'
+import type { CategoryOptionGroup, BudgetTone } from '~~/types/planning'
 
 export function categoryOptionGroups(
   categories: readonly Category[],
@@ -36,17 +36,17 @@ export function categoryOptionGroups(
   }))
 }
 
-export function envelopeTone(
+export function budgetTone(
   consumedCents: number,
   allowanceCents: number,
-): EnvelopeTone {
+): BudgetTone {
   if (consumedCents * 5 <= allowanceCents * 4) {
     return 'primary'
   }
   return consumedCents <= allowanceCents ? 'warning' : 'error'
 }
 
-export function envelopeProgress(
+export function budgetProgress(
   consumedCents: number,
   allowanceCents: number,
 ): number {

@@ -30,6 +30,7 @@ import * as addUserDefaultAccount from './0028-add-user-default-account.js'
 import * as enableUnaccent from './0029-enable-unaccent.js'
 import * as addAccountIcon from './0030-add-account-icon.js'
 import * as addAccountOnlineAccessUrl from './0031-add-account-online-access-url.js'
+import * as renameToBudgets from './0032-rename-to-budgets.js'
 
 export const migrations: Migration[] = [
   { name: '0001-enable-citext', ...enableCitext },
@@ -69,4 +70,5 @@ export const migrations: Migration[] = [
     name: '0031-add-account-online-access-url',
     ...addAccountOnlineAccessUrl,
   },
+  { name: '0032-rename-to-budgets', ...renameToBudgets },
 ]

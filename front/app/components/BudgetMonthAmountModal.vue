@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { envelopeMonthOverrideSchema } from '@mint/shared/schemas/envelopes'
-import { envelopeMonthAmountFormSchema } from '~~/schemas/forms'
+import { budgetMonthOverrideSchema } from '@mint/shared/schemas/budgets'
+import { budgetMonthAmountFormSchema } from '~~/schemas/forms'
 import type {
-  EnvelopeMonthAmountFormState,
-  EnvelopeMonthAmountModalEmits,
-  EnvelopeMonthAmountModalProps,
+  BudgetMonthAmountFormState,
+  BudgetMonthAmountModalEmits,
+  BudgetMonthAmountModalProps,
 } from '~~/types/planning'
 
-const props = defineProps<EnvelopeMonthAmountModalProps>()
+const props = defineProps<BudgetMonthAmountModalProps>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<EnvelopeMonthAmountModalEmits>()
+const emit = defineEmits<BudgetMonthAmountModalEmits>()
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -18,14 +18,14 @@ const { formatMoney, formatMonth } = useFormatters()
 
 const saving = ref(false)
 const restoring = ref(false)
-const state = reactive<EnvelopeMonthAmountFormState>({ amount: '' })
+const state = reactive<BudgetMonthAmountFormState>({ amount: '' })
 
 watch(
   open,
   (isOpen) => {
     if (isOpen && props.line !== null) {
       state.amount = formatAmountInput(
-        props.line.status.budgetCents,
+        props.line.status.amountCents,
         locale.value,
       )
     }
@@ -36,14 +36,14 @@ watch(
 const monthPath = computed(() =>
   props.line === null
     ? ''
-    : `/envelopes/${props.line.envelope.id}/months/${props.month}`,
+    : `/budgets/${props.line.budget.id}/months/${props.month}`,
 )
 
 function notifyFailure(error: unknown): void {
   toast.add({ title: errorMessage(error), icon: icons.error, color: 'error' })
 }
 
-const schema = computed(() => envelopeMonthAmountFormSchema(locale.value))
+const schema = computed(() => budgetMonthAmountFormSchema(locale.value))
 
 async function submit(): Promise<void> {
   const parsed = schema.value.safeParse(state)
@@ -53,10 +53,10 @@ async function submit(): Promise<void> {
   }
   saving.value = true
   try {
-    await apiCall('POST', monthPath.value, envelopeMonthOverrideSchema, {
+    await apiCall('POST', monthPath.value, budgetMonthOverrideSchema, {
       amountCents: parsed.data.amount,
     })
-    emit('saved', line.envelope.label)
+    emit('saved', line.budget.label)
     open.value = false
   } catch (error) {
     notifyFailure(error)
@@ -73,7 +73,7 @@ async function restore(): Promise<void> {
   restoring.value = true
   try {
     await apiCommand('DELETE', monthPath.value)
-    emit('saved', line.envelope.label)
+    emit('saved', line.budget.label)
     open.value = false
   } catch (error) {
     notifyFailure(error)
@@ -86,13 +86,13 @@ async function restore(): Promise<void> {
 <template>
   <UModal
     v-model:open="open"
-    :title="t('envelopes.monthAmountTitle', { month: formatMonth(month) })"
+    :title="t('budgets.monthAmountTitle', { month: formatMonth(month) })"
     :description="
       line === null
         ? undefined
-        : t('envelopes.monthAmountHelp', {
-            label: line.envelope.label,
-            amount: formatMoney(line.envelope.monthlyAmountCents),
+        : t('budgets.monthAmountHelp', {
+            label: line.budget.label,
+            amount: formatMoney(line.budget.monthlyAmountCents),
           })
     "
   >
@@ -102,13 +102,13 @@ async function restore(): Promise<void> {
         :validate="validator(schema)"
         :validate-on="['blur']"
         class="flex flex-col gap-4"
-        data-testid="envelope-month-form"
+        data-testid="budget-month-form"
         @submit="submit"
       >
-        <AppFormField :label="t('envelopes.fields.monthAmount')" name="amount">
+        <AppFormField :label="t('budgets.fields.monthAmount')" name="amount">
           <AmountInput
             v-model="state.amount"
-            data-testid="envelope-month-amount"
+            data-testid="budget-month-amount"
           />
         </AppFormField>
         <div class="flex flex-col gap-2 sm:flex-row-reverse">
@@ -122,19 +122,19 @@ async function restore(): Promise<void> {
                 color="primary"
                 variant="solid"
                 class="justify-center"
-                data-testid="envelope-month-submit"
+                data-testid="budget-month-submit"
               />
             </ShortcutTooltip>
           </OfflineGuard>
           <OfflineGuard v-if="line?.status.overridden" v-slot="{ offline }">
             <UButton
               :disabled="offline"
-              :label="t('envelopes.restoreMonthlyAmount')"
+              :label="t('budgets.restoreMonthlyAmount')"
               :loading="restoring"
               color="neutral"
               variant="outline"
               class="justify-center"
-              data-testid="envelope-month-restore"
+              data-testid="budget-month-restore"
               @click="restore"
             />
           </OfflineGuard>

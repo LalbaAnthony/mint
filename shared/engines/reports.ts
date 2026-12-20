@@ -224,7 +224,7 @@ export function forecastMonthlyIncomeExpenses(
           }
           continue
         }
-        if (flow.source === 'envelope') {
+        if (flow.source === 'budget') {
           monthTotals.expenseCents -= flow.amountCents
           continue
         }
