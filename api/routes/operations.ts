@@ -3,6 +3,8 @@ import { resourceIdParamsSchema } from '@mint/shared/schemas/admin'
 import {
   createOperationRequestSchema,
   createTransferRequestSchema,
+  operationIdListQuerySchema,
+  operationIdListResponseSchema,
   operationListQuerySchema,
   operationListResponseSchema,
   operationSaveResponseSchema,
@@ -10,9 +12,10 @@ import {
   updateOperationRequestSchema,
   updateTransferRequestSchema,
 } from '@mint/shared/schemas/operations'
+import { maxReappliedOperations } from '@mint/shared/schemas/rules'
 import { defineUserRoute } from '../http/route.js'
 import { toIssues, validationFailed } from '../http/http-error.js'
-import { listOperations } from '../operations/list.js'
+import { listOperationIds, listOperations } from '../operations/list.js'
 import {
   createTransferMovements,
   deleteOperationRows,
@@ -91,6 +94,28 @@ export const listOperationsRoute = defineUserRoute({
   handle: async ({ app, user, query }) => ({
     status: 200,
     body: await listOperations(app, user.id, query),
+  }),
+})
+
+export const listOperationIdsRoute = defineUserRoute({
+  method: 'get',
+  path: '/operations/ids',
+  summary: `Identifiers of the operations matching the filters of the list, in its order, at most ${maxReappliedOperations}, with their total, to select them all (REG-05)`,
+  tag,
+  body: noBody,
+  params: noParams,
+  query: operationIdListQuerySchema,
+  responses: {
+    200: {
+      description: 'Matching identifiers and their total',
+      schema: operationIdListResponseSchema,
+    },
+    400: errorResponse('Invalid query'),
+    ...accessErrors,
+  },
+  handle: async ({ app, user, query }) => ({
+    status: 200,
+    body: await listOperationIds(app, user.id, query),
   }),
 })
 

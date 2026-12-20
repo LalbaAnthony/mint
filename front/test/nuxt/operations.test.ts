@@ -604,7 +604,20 @@ describe('reapplying the rules to a selection (REG-05)', () => {
         },
       ],
       skipped: [{ operationId: ids.operation, reason: 'no_matching_rule' }],
+      omitted: 0,
     }
+  }
+
+  function fakeId(index: number): string {
+    return `00000000-0000-4000-9000-${String(index).padStart(12, '0')}`
+  }
+
+  function frenchCount(value: number): string {
+    return new Intl.NumberFormat('fr').format(value)
+  }
+
+  function longPage(total: number) {
+    return { items: [operation(), second], total, page: 1, pageSize: 50 }
   }
 
   function rules() {
@@ -700,6 +713,257 @@ describe('reapplying the rules to a selection (REG-05)', () => {
     expect(
       api.requests.find((request) => request.path === '/rules/reapply')?.body,
     ).toEqual({ changes: [previewWithOneChange().changes[0]?.after] })
+  })
+
+  it('keeps the selection beyond the page and selects every operation of the filters (ADR 0043)', async () => {
+    const matching = [
+      ids.operation,
+      second.id,
+      ...Array.from({ length: 118 }, (_, index) => fakeId(index)),
+    ]
+    const api = installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [`GET ${listPath}`]: () => longPage(120),
+      'GET /operations/ids?sort=date&order=desc': () => ({
+        ids: matching,
+        total: 120,
+      }),
+      'POST /rules/reapply/preview': () => previewWithOneChange(),
+      'GET /rules': () => rules(),
+    })
+    const wrapper = await mountPage()
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="operations-select-page"]').exists(),
+      ).toBe(true)
+    })
+    expect(wrapper.find('[data-testid="operations-select-all"]').exists()).toBe(
+      false,
+    )
+
+    await wrapper.get('[data-testid="operations-select-page"]').trigger('click')
+    await vi.waitFor(() => {
+      expect(wrapper.get('[data-testid="operations-select-all"]').text()).toBe(
+        'Sélectionner les 120 opérations',
+      )
+    })
+    await wrapper.get('[data-testid="operations-select-all"]').trigger('click')
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper.get('[data-testid="operations-selected-count"]').text(),
+      ).toBe('120 opérations sélectionnées')
+    })
+    expect(wrapper.find('[data-testid="operations-select-all"]').exists()).toBe(
+      false,
+    )
+
+    await wrapper
+      .findAll('[data-testid="operation-select"]')[0]
+      ?.trigger('click')
+    await vi.waitFor(() => {
+      expect(
+        wrapper.get('[data-testid="operations-selected-count"]').text(),
+      ).toBe('119 opérations sélectionnées')
+    })
+    await wrapper.get('[data-testid="operations-reapply"]').trigger('click')
+
+    await vi.waitFor(() => {
+      expect(
+        api.requests.find(
+          (request) => request.path === '/rules/reapply/preview',
+        )?.body,
+      ).toEqual({ operationIds: matching.slice(1) })
+    })
+  })
+
+  it('replaces the link by the limit beyond 5000 operations in the filters (ADR 0043)', async () => {
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [`GET ${listPath}`]: () => longPage(6_000),
+    })
+    const wrapper = await mountPage()
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="operations-select-page"]').exists(),
+      ).toBe(true)
+    })
+
+    await wrapper.get('[data-testid="operations-select-page"]').trigger('click')
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper.get('[data-testid="operations-select-all-too-many"]').text(),
+      ).toBe(
+        `Plus de ${frenchCount(5_000)} opérations : affinez les filtres pour toutes les sélectionner.`,
+      )
+    })
+    expect(wrapper.find('[data-testid="operations-select-all"]').exists()).toBe(
+      false,
+    )
+  })
+
+  it('disables the reapplication beyond 5000 selected operations (ADR 0043)', async () => {
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [`GET ${listPath}`]: () => longPage(5_000),
+      'GET /operations/ids?sort=date&order=desc': () => ({
+        ids: Array.from({ length: 5_000 }, (_, index) => fakeId(index)),
+        total: 5_000,
+      }),
+    })
+    const wrapper = await mountPage()
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="operations-select-page"]').exists(),
+      ).toBe(true)
+    })
+    await wrapper.get('[data-testid="operations-select-page"]').trigger('click')
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find('[data-testid="operations-select-all"]').exists(),
+      ).toBe(true)
+    })
+
+    await wrapper.get('[data-testid="operations-select-all"]').trigger('click')
+
+    await vi.waitFor(() => {
+      expect(
+        wrapper.get('[data-testid="operations-selection-too-large"]').text(),
+      ).toBe(`${frenchCount(5_000)} opérations au plus par passage.`)
+    })
+    expect(
+      wrapper.get('[data-testid="operations-reapply"]').attributes('disabled'),
+    ).toBeDefined()
+    expect(
+      wrapper.get('[data-testid="operations-selected-count"]').text(),
+    ).toBe(`${frenchCount(5_002)} opérations sélectionnées`)
+  })
+
+  it('unchecks then checks every change at once', async () => {
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      'POST /rules/reapply/preview': () => previewWithOneChange(),
+      'GET /rules': () => rules(),
+    })
+    const wrapper = await mountInApp(ReapplyRulesModal, {
+      props: { open: true, operationIds: [second.id] },
+    })
+    mounted.push(wrapper)
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="reapply-keep-all"]')).not.toBeNull()
+    })
+
+    findInBody('[data-testid="reapply-keep-all"]')?.click()
+    await vi.waitFor(() => {
+      expect(
+        findInBody('[data-testid="reapply-confirm"]')?.hasAttribute('disabled'),
+      ).toBe(true)
+    })
+    findInBody('[data-testid="reapply-keep-all"]')?.click()
+
+    await vi.waitFor(() => {
+      expect(
+        findInBody('[data-testid="reapply-confirm"]')?.hasAttribute('disabled'),
+      ).toBe(false)
+    })
+    expect(
+      findInBody('[data-testid="reapply-confirm"]')?.textContent,
+    ).toContain('Appliquer à 1 opération')
+  })
+
+  it('shows the preview of a rule as given, with its omitted changes and the operations a higher priority rule keeps (ADR 0043)', async () => {
+    const api = installFakeApi(fetchMock, { ...referentialHandlers() })
+    const [deezer] = rules()
+    const wrapper = await mountInApp(ReapplyRulesModal, {
+      props: {
+        open: true,
+        rule: deezer,
+        initialPreview: {
+          ...previewWithOneChange(),
+          skipped: [
+            { operationId: ids.operation, reason: 'higher_priority_rule' },
+          ],
+          omitted: 2,
+        },
+      },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="reapply-preview"]')).not.toBeNull()
+    })
+    expect(document.body.textContent).toContain(
+      'Appliquer la règle aux opérations existantes',
+    )
+    expect(document.body.textContent).toContain(
+      'Changements que la règle « DEEZER » apporterait aux opérations existantes.',
+    )
+    expect(
+      findInBody('[data-testid="reapply-omitted"]')?.textContent?.trim(),
+    ).toBe(
+      `Seules les ${frenchCount(5_000)} opérations les plus récentes sont proposées ; 2 plus anciennes sont aussi concernées.`,
+    )
+    expect(
+      findInBody('[data-testid="reapply-skipped"]')?.textContent?.trim(),
+    ).toBe('1 soumise à une règle prioritaire')
+    expect(
+      api.requests.some((request) => request.path === '/rules/reapply/preview'),
+    ).toBe(false)
+  })
+
+  it('says that no existing operation changes when the preview of a rule is empty', async () => {
+    installFakeApi(fetchMock, { ...referentialHandlers() })
+    const [deezer] = rules()
+    const wrapper = await mountInApp(ReapplyRulesModal, {
+      props: {
+        open: true,
+        rule: deezer,
+        initialPreview: { changes: [], skipped: [], omitted: 0 },
+      },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(
+        findInBody('[data-testid="reapply-no-change"]')?.textContent?.trim(),
+      ).toBe('Aucune opération existante ne change.')
+    })
+  })
+
+  it('renders a long preview by slices of 100 changes', async () => {
+    installFakeApi(fetchMock, { ...referentialHandlers() })
+    const [deezer] = rules()
+    const changes = Array.from({ length: 150 }, (_, index) => {
+      const id = fakeId(index)
+      return {
+        operation: operation({ id, label: `DEEZER ${index}` }),
+        after: {
+          operationId: id,
+          ruleId,
+          categoryId: ids.leisure,
+          transferAccountId: null,
+          tagIds: [],
+        },
+      }
+    })
+    const wrapper = await mountInApp(ReapplyRulesModal, {
+      props: {
+        open: true,
+        rule: deezer,
+        initialPreview: { changes, skipped: [], omitted: 0 },
+      },
+    })
+    mounted.push(wrapper)
+
+    await vi.waitFor(() => {
+      expect(
+        document.body.querySelectorAll('[data-testid^="reapply-change-"]'),
+      ).toHaveLength(100)
+    })
+    expect(
+      findInBody('[data-testid="reapply-confirm"]')?.textContent,
+    ).toContain('Appliquer à 150 opérations')
   })
 
   it('disables the confirmation when every change is unchecked', async () => {

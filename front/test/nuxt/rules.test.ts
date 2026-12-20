@@ -1,12 +1,13 @@
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Rule } from '@mint/shared/types/rules'
+import type { ReapplyRulesPreview, Rule } from '@mint/shared/types/rules'
 import RulesPage from '~/pages/rules/index.vue'
 import { installFakeApi } from '../fake-api'
 import {
   fillInput,
   findInBody,
   ids,
+  operation,
   referentialHandlers,
   submit,
 } from '../planning-fixtures'
@@ -93,6 +94,11 @@ describe('rules view (REG-01 to REG-03)', () => {
         tagIds: [ids.holidays],
       }),
       'POST /rules': () => rule({ pattern: 'PRLV SEPA DEEZER' }),
+      'POST /rules/reapply/preview': () => ({
+        changes: [],
+        skipped: [],
+        omitted: 0,
+      }),
     })
 
     const wrapper = await mountInApp(RulesPage, {
@@ -128,5 +134,115 @@ describe('rules view (REG-01 to REG-03)', () => {
         active: true,
       })
     })
+  })
+})
+
+describe('applying a saved rule to the existing operations (REG-05, ADR 0043)', () => {
+  const suggestionHandlers = {
+    [`GET /rules/suggestion?operationId=${ids.operation}`]: () => ({
+      matchType: 'contains',
+      pattern: 'DEEZER',
+      accountId: null,
+      sign: 'debit',
+      categoryId: ids.leisure,
+      transferAccountId: null,
+      tagIds: [],
+    }),
+  }
+
+  function previewOf(changeCount: number): ReapplyRulesPreview {
+    const changed = operation({ label: 'PRLV DEEZER', categoryId: null })
+    return {
+      changes: Array.from({ length: changeCount }, () => ({
+        operation: changed,
+        after: {
+          operationId: changed.id,
+          ruleId: rule().id,
+          categoryId: ids.leisure,
+          transferAccountId: null,
+          tagIds: [],
+        },
+      })),
+      skipped: [],
+      omitted: 0,
+    }
+  }
+
+  async function saveSuggestedRule(preview: ReapplyRulesPreview) {
+    const api = installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      ...suggestionHandlers,
+      'GET /rules': () => [],
+      'POST /rules': () => rule(),
+      'POST /rules/reapply/preview': () => preview,
+    })
+    const wrapper = await mountInApp(RulesPage, {
+      route: `/rules?operation=${ids.operation}`,
+    })
+    mounted.push(wrapper)
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="rule-form"]')).not.toBeNull()
+    })
+    submit('[data-testid="rule-form"]')
+    await vi.waitFor(() => {
+      expect(
+        api.requests.find(
+          (request) => request.path === '/rules/reapply/preview',
+        )?.body,
+      ).toEqual({ ruleId: rule().id })
+    })
+    return api
+  }
+
+  it('opens the preview of the changes the saved rule would bring', async () => {
+    await saveSuggestedRule(previewOf(1))
+
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="reapply-preview"]')).not.toBeNull()
+    })
+    expect(document.body.textContent).toContain(
+      'Appliquer la règle aux opérations existantes',
+    )
+  })
+
+  it('shows the saved toast alone when no existing operation would change', async () => {
+    await saveSuggestedRule(previewOf(0))
+
+    await vi.waitFor(() => {
+      expect(document.body.textContent).toContain(
+        'Règle « DEEZER » enregistrée.',
+      )
+    })
+    expect(findInBody('[data-testid="reapply-preview"]')).toBeNull()
+  })
+
+  it('opens the preview when an inactive rule is activated', async () => {
+    const inactive = rule({ active: false })
+    const api = installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      'GET /rules': () => [inactive],
+      [`PATCH /rules/${inactive.id}`]: () => rule(),
+      'POST /rules/reapply/preview': () => previewOf(1),
+    })
+    const wrapper = await mountInApp(RulesPage, { route: '/rules' })
+    mounted.push(wrapper)
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="rules-list"]').exists()).toBe(true)
+    })
+
+    const items: unknown = wrapper
+      .getComponent({ name: 'UDropdownMenu' })
+      .props('items')
+    const activate = Array.isArray(items) ? items[0]?.[1] : undefined
+    expect(activate?.label).toBe('Activer')
+    activate?.onSelect()
+
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="reapply-preview"]')).not.toBeNull()
+    })
+    expect(
+      api.requests.find((request) => request.path === '/rules/reapply/preview')
+        ?.body,
+    ).toEqual({ ruleId: inactive.id })
   })
 })

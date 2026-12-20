@@ -35,6 +35,26 @@ export function operationQuery(
   const params = new URLSearchParams()
   params.set('page', String(page))
   params.set('pageSize', String(pageSize))
+  appendOperationFilters(params, filters, sorting, locale)
+  return params.toString()
+}
+
+export function operationIdQuery(
+  filters: OperationFilterState,
+  sorting: OperationSorting,
+  locale: string,
+): string {
+  const params = new URLSearchParams()
+  appendOperationFilters(params, filters, sorting, locale)
+  return params.toString()
+}
+
+function appendOperationFilters(
+  params: URLSearchParams,
+  filters: OperationFilterState,
+  sorting: OperationSorting,
+  locale: string,
+): void {
   params.set('sort', sorting.sort)
   params.set('order', sorting.order)
   const q = filters.q.trim()
@@ -82,7 +102,6 @@ export function operationQuery(
   if (filters.unconfirmed) {
     params.set('unconfirmed', 'true')
   }
-  return params.toString()
 }
 
 export function activeFilterCount(filters: OperationFilterState): number {

@@ -9,10 +9,11 @@ export const ruleSigns = ['debit', 'credit', 'any'] as const
 
 export const rulePatternMaxLength = 200
 
-export const maxReappliedOperations = 50
+export const maxReappliedOperations = 5000
 
 export const reapplySkipReasons = [
   'no_matching_rule',
+  'higher_priority_rule',
   'unchanged',
   'too_many_tags',
   'adjustment',
@@ -128,8 +129,20 @@ export const reapplyRulesPreviewRequestSchema = z
       .max(maxReappliedOperations, { error: 'too_long' })
       .refine((ids) => new Set(ids).size === ids.length, {
         error: 'duplicate',
-      }),
+      })
+      .optional(),
+    ruleId: z.uuid({ error: 'invalid' }).optional(),
   })
+  .refine(
+    (request) =>
+      request.operationIds !== undefined || request.ruleId !== undefined,
+    { error: 'required', path: ['operationIds'] },
+  )
+  .refine(
+    (request) =>
+      request.operationIds === undefined || request.ruleId === undefined,
+    { error: 'not_allowed', path: ['ruleId'] },
+  )
   .meta({ id: 'ReapplyRulesPreviewRequest' })
 
 export const reappliedClassificationSchema = z
@@ -160,6 +173,7 @@ export const reapplyRulesPreviewSchema = z
   .object({
     changes: z.array(reapplyRuleChangeSchema),
     skipped: z.array(reapplyRuleSkipSchema),
+    omitted: z.number().int(),
   })
   .meta({ id: 'ReapplyRulesPreview' })
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core'
+import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import {
   applyRulesResponseSchema,
+  maxReappliedOperations,
   reapplyRulesPreviewSchema,
   reapplySkipReasons,
   ruleListResponseSchema,
@@ -10,6 +11,7 @@ import type { Operation } from '@mint/shared/types/operations'
 import type {
   ReapplyRuleChange,
   ReapplyRulesPreview,
+  ReapplyRulesPreviewRequest,
   Rule,
 } from '@mint/shared/types/rules'
 import type {
@@ -17,21 +19,28 @@ import type {
   ReapplyRulesModalProps,
 } from '~~/types/planning'
 
-const props = defineProps<ReapplyRulesModalProps>()
+const props = withDefaults(defineProps<ReapplyRulesModalProps>(), {
+  operationIds: () => [],
+  rule: null,
+  initialPreview: null,
+})
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<ReapplyRulesModalEmits>()
 
 const { t } = useI18n()
 const toast = useToast()
 const { errorMessage } = useFormValidation()
-const { formatDate } = useFormatters()
+const { formatDate, formatCount } = useFormatters()
 const referentials = useReferentialsStore()
 const isDesktop = useMediaQuery('(min-width: 1024px)')
+
+const renderStep = 100
 
 const preview = ref<ReapplyRulesPreview | null>(null)
 const rules = ref<Rule[]>([])
 const kept = ref<Set<string>>(new Set())
 const applying = ref(false)
+const rendered = ref(renderStep)
 
 const previewState = useLoadState({
   onError: (error) => {
@@ -40,16 +49,30 @@ const previewState = useLoadState({
   },
 })
 
-async function fetchPreview(): Promise<void> {
-  const [previewed, ruleList] = await Promise.all([
-    apiCall('POST', '/rules/reapply/preview', reapplyRulesPreviewSchema, {
-      operationIds: props.operationIds,
-    }),
-    apiGet('/rules', ruleListResponseSchema),
-  ])
+function previewRequest(): ReapplyRulesPreviewRequest {
+  return props.rule === null
+    ? { operationIds: props.operationIds }
+    : { ruleId: props.rule.id }
+}
+
+function showPreview(previewed: ReapplyRulesPreview, ruleList: Rule[]): void {
   rules.value = ruleList
   preview.value = previewed
+  rendered.value = renderStep
   kept.value = new Set(previewed.changes.map((change) => change.operation.id))
+}
+
+async function fetchPreview(): Promise<void> {
+  const [previewed, ruleList] = await Promise.all([
+    apiCall(
+      'POST',
+      '/rules/reapply/preview',
+      reapplyRulesPreviewSchema,
+      previewRequest(),
+    ),
+    apiGet('/rules', ruleListResponseSchema),
+  ])
+  showPreview(previewed, ruleList)
 }
 
 function loadPreview(): Promise<void> {
@@ -60,12 +83,63 @@ function loadPreview(): Promise<void> {
 watch(
   open,
   (isOpen) => {
-    if (isOpen) {
-      void loadPreview()
+    if (!isOpen) {
+      return
     }
+    if (props.initialPreview !== null && props.rule !== null) {
+      showPreview(props.initialPreview, [props.rule])
+      return
+    }
+    void loadPreview()
   },
   { immediate: true },
 )
+
+const title = computed(() =>
+  props.rule === null ? t('rules.reapply.title') : t('rules.reapply.ruleTitle'),
+)
+
+const description = computed(() =>
+  props.rule === null
+    ? t('rules.reapply.description')
+    : t('rules.reapply.ruleDescription', { pattern: props.rule.pattern }),
+)
+
+const noChange = computed(() =>
+  props.rule === null
+    ? t('rules.reapply.noChange')
+    : t('rules.reapply.ruleNoChange'),
+)
+
+const shownChanges = computed(
+  () => preview.value?.changes.slice(0, rendered.value) ?? [],
+)
+
+const moreChanges = useTemplateRef<HTMLElement>('moreChanges')
+
+useIntersectionObserver(moreChanges, ([entry]) => {
+  if (entry?.isIntersecting === true) {
+    rendered.value += renderStep
+  }
+})
+
+const allKept = computed<boolean | 'indeterminate'>(() => {
+  if (kept.value.size === 0) {
+    return false
+  }
+  return kept.value.size === (preview.value?.changes.length ?? 0)
+    ? true
+    : 'indeterminate'
+})
+
+function toggleAll(): void {
+  kept.value =
+    allKept.value === true
+      ? new Set()
+      : new Set(
+          (preview.value?.changes ?? []).map((change) => change.operation.id),
+        )
+}
 
 function toggle(operationId: string): void {
   const next = new Set(kept.value)
@@ -141,7 +215,11 @@ async function apply(): Promise<void> {
       },
     )
     toast.add({
-      title: t('rules.reapply.applied', { n: result.updated }, result.updated),
+      title: t(
+        'rules.reapply.applied',
+        { n: formatCount(result.updated) },
+        result.updated,
+      ),
       icon: icons.success,
       color: 'success',
     })
@@ -188,8 +266,8 @@ const skeletonRows = useRememberedCount(
 <template>
   <UModal
     v-model:open="open"
-    :title="t('rules.reapply.title')"
-    :description="t('rules.reapply.description')"
+    :title="title"
+    :description="description"
     :fullscreen="!isDesktop"
   >
     <template #body>
@@ -223,15 +301,37 @@ const skeletonRows = useRememberedCount(
           class="text-sm text-muted"
           data-testid="reapply-no-change"
         >
-          {{ t('rules.reapply.noChange') }}
+          {{ noChange }}
         </p>
         <section v-else class="flex flex-col gap-2">
           <h3 class="text-base font-semibold text-highlighted">
             {{ t('rules.reapply.changes') }}
           </h3>
+          <p
+            v-if="preview.omitted > 0"
+            class="text-sm text-muted"
+            data-testid="reapply-omitted"
+          >
+            {{
+              t(
+                'rules.reapply.omitted',
+                {
+                  max: formatCount(maxReappliedOperations),
+                  n: formatCount(preview.omitted),
+                },
+                preview.omitted,
+              )
+            }}
+          </p>
+          <UCheckbox
+            :model-value="allKept"
+            :label="t('rules.reapply.keepAll')"
+            data-testid="reapply-keep-all"
+            @update:model-value="toggleAll"
+          />
           <ul class="flex flex-col divide-y divide-default">
             <ListRow
-              v-for="change in preview.changes"
+              v-for="change in shownChanges"
               :key="change.operation.id"
               :gap="3"
               align="start"
@@ -285,6 +385,13 @@ const skeletonRows = useRememberedCount(
                 </dl>
               </div>
             </ListRow>
+            <li
+              v-if="shownChanges.length < preview.changes.length"
+              ref="moreChanges"
+              :key="rendered"
+              aria-hidden="true"
+              class="h-px"
+            />
           </ul>
         </section>
         <section v-if="skippedCounts.length > 0" class="flex flex-col gap-1">
@@ -293,7 +400,13 @@ const skeletonRows = useRememberedCount(
           </h3>
           <ul class="text-sm text-muted" data-testid="reapply-skipped">
             <li v-for="{ reason, count } in skippedCounts" :key="reason">
-              {{ t(`rules.reapply.skipped.${reason}`, { n: count }, count) }}
+              {{
+                t(
+                  `rules.reapply.skipped.${reason}`,
+                  { n: formatCount(count) },
+                  count,
+                )
+              }}
             </li>
           </ul>
         </section>
@@ -302,7 +415,13 @@ const skeletonRows = useRememberedCount(
             <ShortcutTooltip shortcut="submit">
               <UButton
                 :disabled="offline || kept.size === 0"
-                :label="t('rules.reapply.confirm', { n: kept.size }, kept.size)"
+                :label="
+                  t(
+                    'rules.reapply.confirm',
+                    { n: formatCount(kept.size) },
+                    kept.size,
+                  )
+                "
                 :loading="applying"
                 color="primary"
                 variant="solid"

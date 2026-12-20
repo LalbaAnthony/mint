@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { useDebounceFn, useMediaQuery } from '@vueuse/core'
 import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
-import { operationListResponseSchema } from '@mint/shared/schemas/operations'
+import {
+  operationIdListResponseSchema,
+  operationListResponseSchema,
+} from '@mint/shared/schemas/operations'
+import { maxReappliedOperations } from '@mint/shared/schemas/rules'
 import type {
   Operation,
   OperationListResponse,
@@ -14,7 +18,7 @@ const pageSize = 50
 const { t, locale } = useI18n()
 const toast = useToast()
 const { errorMessage } = useFormValidation()
-const { formatDate } = useFormatters()
+const { formatDate, formatCount } = useFormatters()
 const referentials = useReferentialsStore()
 const editor = useOperationEditorStore()
 const isDesktop = useMediaQuery('(min-width: 1024px)')
@@ -32,6 +36,8 @@ const result = ref<OperationListResponse | null>(null)
 const filtersOpen = ref(false)
 const busy = ref(false)
 const selected = ref<Set<string>>(new Set())
+const allSelectedFilters = ref<string | null>(null)
+const selectingAll = ref(false)
 const reapplyOpen = ref(false)
 
 function notifyFailure(error: unknown): void {
@@ -58,8 +64,6 @@ async function fetchOperations(): Promise<void> {
       `/operations?${operationQuery(filters.value, sorting.value, page.value, pageSize, locale.value)}`,
       operationListResponseSchema,
     )
-    const shown = new Set(result.value.items.map((item) => item.id))
-    selected.value = new Set([...selected.value].filter((id) => shown.has(id)))
   } catch (error) {
     if (error instanceof ApiError && error.code === 'offline_unavailable') {
       await loadOffline()
@@ -130,32 +134,84 @@ const items = computed(() => result.value?.items ?? [])
 
 const selectedIds = computed(() => [...selected.value])
 
+const selectionTooLarge = computed(
+  () => selected.value.size > maxReappliedOperations,
+)
+
 const pageSelection = computed<boolean | 'indeterminate'>(() => {
-  if (selected.value.size === 0) {
+  const shown = items.value.filter((item) => selected.value.has(item.id))
+  if (shown.length === 0) {
     return false
   }
-  return items.value.every((item) => selected.value.has(item.id))
-    ? true
-    : 'indeterminate'
+  return shown.length === items.value.length ? true : 'indeterminate'
 })
+
+const filterKey = computed(() =>
+  operationIdQuery(
+    filters.value,
+    { sort: 'date', order: 'desc' },
+    locale.value,
+  ),
+)
+
+const offersAllSelection = computed(
+  () =>
+    pageSelection.value === true &&
+    result.value !== null &&
+    result.value.total > items.value.length &&
+    allSelectedFilters.value !== filterKey.value,
+)
+
+function updateSelection(next: Set<string>): void {
+  if (next.size < selected.value.size) {
+    allSelectedFilters.value = null
+  }
+  selected.value = next
+}
 
 function toggleOperation(operation: Operation): void {
   const next = new Set(selected.value)
   if (!next.delete(operation.id)) {
     next.add(operation.id)
   }
-  selected.value = next
+  updateSelection(next)
 }
 
 function togglePage(): void {
-  selected.value =
-    pageSelection.value === true
-      ? new Set()
-      : new Set(items.value.map((item) => item.id))
+  const next = new Set(selected.value)
+  for (const item of items.value) {
+    if (pageSelection.value === true) {
+      next.delete(item.id)
+    } else {
+      next.add(item.id)
+    }
+  }
+  updateSelection(next)
+}
+
+async function selectAll(): Promise<void> {
+  const key = filterKey.value
+  selectingAll.value = true
+  try {
+    const matching = await apiGet(
+      `/operations/ids?${operationIdQuery(filters.value, sorting.value, locale.value)}`,
+      operationIdListResponseSchema,
+    )
+    if (matching.total > maxReappliedOperations) {
+      await load('background')
+      return
+    }
+    selected.value = new Set([...selected.value, ...matching.ids])
+    allSelectedFilters.value = key
+  } catch (error) {
+    notifyFailure(error)
+  } finally {
+    selectingAll.value = false
+  }
 }
 
 function clearSelection(): void {
-  selected.value = new Set()
+  updateSelection(new Set())
 }
 
 async function reapplied(): Promise<void> {
@@ -400,12 +456,14 @@ const skeletonRows = useRememberedCount(
             </OfflineGuard>
           </EmptyState>
           <div
-            v-if="items.length > 0 && !connectivity.offline"
+            v-if="
+              (items.length > 0 || selected.size > 0) && !connectivity.offline
+            "
             class="flex min-h-11 flex-wrap items-center gap-2 pb-3"
             data-testid="operations-selection"
           >
             <UCheckbox
-              v-if="!isDesktop"
+              v-if="!isDesktop && items.length > 0"
               :model-value="pageSelection"
               :label="t('rules.reapply.selectPage')"
               data-testid="operations-select-page"
@@ -421,15 +479,43 @@ const skeletonRows = useRememberedCount(
                   ? ''
                   : t(
                       'rules.reapply.selected',
-                      { n: selected.size },
+                      { n: formatCount(selected.size) },
                       selected.size,
                     )
               }}
             </span>
+            <template v-if="offersAllSelection && result !== null">
+              <UButton
+                v-if="result.total <= maxReappliedOperations"
+                :label="
+                  t('rules.reapply.selectAll', {
+                    n: formatCount(result.total),
+                  })
+                "
+                :loading="selectingAll"
+                color="primary"
+                variant="link"
+                class="underline"
+                data-testid="operations-select-all"
+                @click="selectAll"
+              />
+              <span
+                v-else
+                class="text-sm text-muted"
+                data-testid="operations-select-all-too-many"
+              >
+                {{
+                  t('rules.reapply.selectAllTooMany', {
+                    max: formatCount(maxReappliedOperations),
+                  })
+                }}
+              </span>
+            </template>
             <template v-if="selected.size > 0">
               <UButton
                 :icon="icons.rules"
                 :label="t('rules.reapply.action')"
+                :disabled="selectionTooLarge"
                 color="primary"
                 variant="soft"
                 data-testid="operations-reapply"
@@ -441,6 +527,17 @@ const skeletonRows = useRememberedCount(
                 variant="ghost"
                 @click="clearSelection"
               />
+              <span
+                v-if="selectionTooLarge"
+                class="text-sm text-muted"
+                data-testid="operations-selection-too-large"
+              >
+                {{
+                  t('rules.reapply.selectionTooLarge', {
+                    max: formatCount(maxReappliedOperations),
+                  })
+                }}
+              </span>
             </template>
           </div>
           <UTable
@@ -548,7 +645,7 @@ const skeletonRows = useRememberedCount(
     </div>
 
     <ReapplyRulesModal
-      v-if="selectedIds.length > 0"
+      v-if="selectedIds.length > 0 && !selectionTooLarge"
       v-model:open="reapplyOpen"
       :operation-ids="selectedIds"
       @applied="reapplied"

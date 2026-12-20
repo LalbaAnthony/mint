@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
+  operationIdListResponseSchema,
   operationListResponseSchema,
   transferSchema,
 } from '@mint/shared/schemas/operations'
 import {
+  maxReappliedOperations,
   reapplyRulesPreviewSchema,
   ruleListResponseSchema,
 } from '@mint/shared/schemas/rules'
@@ -594,25 +596,203 @@ describe('REG-05 reapplying the rules to selected operations', () => {
     ])
   })
 
-  it('rejects an empty, oversized or unknown selection', async () => {
+  it('rejects an empty, oversized or unknown selection, and a request with both scopes or none', async () => {
     const user = await client()
+    const unknownId = '00000000-0000-4000-8000-000000000000'
 
     const empty = await user.post('/rules/reapply/preview', {
       operationIds: [],
     })
     const oversized = await user.post('/rules/reapply/preview', {
       operationIds: Array.from(
-        { length: 51 },
+        { length: maxReappliedOperations + 1 },
         (_, index) =>
           `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
       ),
     })
     const unknown = await user.post('/rules/reapply/preview', {
-      operationIds: ['00000000-0000-4000-8000-000000000000'],
+      operationIds: [unknownId],
+    })
+    const noScope = await user.post('/rules/reapply/preview', {})
+    const bothScopes = await user.post('/rules/reapply/preview', {
+      operationIds: [unknownId],
+      ruleId: unknownId,
+    })
+    const unknownRule = await user.post('/rules/reapply/preview', {
+      ruleId: unknownId,
     })
 
     expect(empty.status).toBe(400)
     expect(oversized.status).toBe(400)
     expect(unknown.status).toBe(404)
+    expect(noScope.status).toBe(400)
+    expect(bothScopes.status).toBe(400)
+    expect(unknownRule.status).toBe(404)
+  })
+})
+
+describe('REG-05 applying one rule to every existing operation (ADR 0043)', () => {
+  async function bankOperation(
+    user: TestClient,
+    accountId: string,
+    bankLabel: string,
+    overrides: Partial<CreateOperationRequest> = {},
+  ): Promise<string> {
+    const id = await createOperation(user, accountId, overrides)
+    await context.dependencies.models.Transaction.update(
+      { bankLabel, origin: 'import' },
+      { where: { id } },
+    )
+    return id
+  }
+
+  async function previewRule(user: TestClient, ruleId: string) {
+    const response = await user.post('/rules/reapply/preview', { ruleId })
+    expect(response.status).toBe(200)
+    return reapplyRulesPreviewSchema.parse(response.body)
+  }
+
+  it('previews every operation the rule governs, from the most recent, and counts those a higher priority rule keeps (REG-02)', async () => {
+    const user = await client()
+    const checking = await createAccount(user)
+    const digital = await categoryId(user, 'Services numériques')
+    const groceries = await categoryId(user, 'Courses')
+    const outranked = await bankOperation(user, checking, 'PRLV DEEZER', {
+      date: '2026-11-05',
+    })
+    const older = await bankOperation(user, checking, 'CB DEEZER', {
+      date: '2026-11-02',
+    })
+    const manual = await createOperation(user, checking, {
+      label: 'Deezer famille',
+      date: '2026-11-04',
+    })
+    const filed = await bankOperation(user, checking, 'DEEZER', {
+      date: '2026-11-03',
+      categoryId: digital,
+    })
+    await bankOperation(user, checking, 'CB BOULANGERIE', {
+      date: '2026-11-06',
+    })
+    await user.post(
+      '/rules',
+      ruleBody({ pattern: 'PRLV', categoryId: groceries }),
+    )
+    const rule = readId(
+      (await user.post('/rules', ruleBody({ categoryId: digital }))).body,
+    )
+
+    const previewed = await previewRule(user, rule)
+
+    expect(previewed.changes.map((change) => change.after)).toEqual([
+      {
+        operationId: manual,
+        ruleId: rule,
+        categoryId: digital,
+        transferAccountId: null,
+        tagIds: [],
+      },
+      {
+        operationId: older,
+        ruleId: rule,
+        categoryId: digital,
+        transferAccountId: null,
+        tagIds: [],
+      },
+    ])
+    expect(previewed.skipped).toEqual([
+      { operationId: outranked, reason: 'higher_priority_rule' },
+      { operationId: filed, reason: 'unchanged' },
+    ])
+    expect(previewed.omitted).toBe(0)
+
+    const applied = await user.post('/rules/reapply', {
+      changes: previewed.changes.map((change) => change.after),
+    })
+
+    expect(applied.body).toEqual({ updated: 2 })
+    expect((await previewRule(user, rule)).changes).toEqual([])
+  })
+
+  it('proposes nothing for an inactive rule', async () => {
+    const user = await client()
+    const checking = await createAccount(user)
+    const digital = await categoryId(user, 'Services numériques')
+    const rule = readId(
+      (
+        await user.post(
+          '/rules',
+          ruleBody({ categoryId: digital, active: false }),
+        )
+      ).body,
+    )
+    await bankOperation(user, checking, 'DEEZER')
+
+    expect(await previewRule(user, rule)).toEqual({
+      changes: [],
+      skipped: [],
+      omitted: 0,
+    })
+  })
+
+  it('caps the identifiers, the selection and the changes of a rule at the most recent 5000', async () => {
+    const user = await client()
+    const checking = await createAccount(user)
+    const digital = await categoryId(user, 'Services numériques')
+    const rule = readId(
+      (await user.post('/rules', ruleBody({ categoryId: digital }))).body,
+    )
+    const oldest = await bankOperation(user, checking, 'DEEZER', {
+      date: '2026-11-01',
+    })
+    const template =
+      await context.dependencies.models.Transaction.findByPk(oldest)
+    if (template === null) {
+      throw new Error(`No operation ${oldest}`)
+    }
+    await context.dependencies.models.Transaction.bulkCreate(
+      Array.from({ length: maxReappliedOperations }, () => ({
+        userId: template.userId,
+        accountId: checking,
+        date: '2026-11-05',
+        amountCents: -1_099,
+        label: 'Deezer',
+        bankLabel: 'DEEZER',
+        status: 'to_categorize' as const,
+        origin: 'import' as const,
+      })),
+    )
+
+    const listed = operationIdListResponseSchema.parse(
+      (await user.get(`/operations/ids?accountIds=${checking}`)).body,
+    )
+    const previewed = await previewRule(user, rule)
+    const selection = await user.post('/rules/reapply/preview', {
+      operationIds: listed.ids,
+    })
+    const tooMany = await user.post('/rules/reapply/preview', {
+      operationIds: [...listed.ids, oldest],
+    })
+
+    expect(listed.total).toBe(maxReappliedOperations + 1)
+    expect(listed.ids).toHaveLength(maxReappliedOperations)
+    expect(listed.ids).not.toContain(oldest)
+    expect(previewed.changes).toHaveLength(maxReappliedOperations)
+    expect(previewed.omitted).toBe(1)
+    expect(
+      previewed.changes.map((change) => change.operation.id),
+    ).not.toContain(oldest)
+    expect(selection.status).toBe(200)
+    expect(tooMany.status).toBe(400)
+
+    const applied = await user.post('/rules/reapply', {
+      changes: previewed.changes.map((change) => change.after),
+    })
+
+    expect(applied.body).toEqual({ updated: maxReappliedOperations })
+    expect(await previewRule(user, rule)).toMatchObject({
+      changes: [{ after: expect.objectContaining({ operationId: oldest }) }],
+      omitted: 0,
+    })
   })
 })

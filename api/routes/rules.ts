@@ -3,6 +3,7 @@ import {
   applyRulesRequestSchema,
   applyRulesResponseSchema,
   createRuleRequestSchema,
+  maxReappliedOperations,
   reapplyRulesPreviewRequestSchema,
   reapplyRulesPreviewSchema,
   reorderRulesRequestSchema,
@@ -19,6 +20,7 @@ import { findUserOperation } from '../operations/operations.js'
 import {
   applyReapplication,
   planReapplication,
+  previewRuleReapplication,
   toReapplyPreview,
 } from '../rules/reapply.js'
 import {
@@ -196,26 +198,37 @@ export const suggestRuleRoute = defineUserRoute({
 export const previewRulesReapplicationRoute = defineUserRoute({
   method: 'post',
   path: '/rules/reapply/preview',
-  summary:
-    'Preview what the active rules would change on selected operations: category, conversion into a transfer or tags, and why the others stay unchanged (REG-05)',
+  summary: `Preview what the active rules would change on selected operations, or what one rule would change on every operation it governs (at most ${maxReappliedOperations} changes, the most recent, the others counted as omitted): category, conversion into a transfer or tags, and why the others stay unchanged (REG-05)`,
   tag,
   body: reapplyRulesPreviewRequestSchema,
+  requestBody: { format: 'json', limit: '256kb' },
   params: noParams,
   responses: {
     200: {
-      description: 'Changes and skipped operations',
+      description: 'Changes, skipped operations and omitted changes',
       schema: reapplyRulesPreviewSchema,
     },
     400: errorResponse('Invalid request body'),
     ...accessErrors,
-    404: errorResponse('Unknown operation'),
+    404: errorResponse('Unknown operation or rule'),
   },
-  handle: async ({ app, user, body }) => ({
-    status: 200,
-    body: toReapplyPreview(
-      await planReapplication(app, user.id, body.operationIds),
-    ),
-  }),
+  handle: async ({ app, user, body }) => {
+    if (body.ruleId !== undefined) {
+      return {
+        status: 200,
+        body: await previewRuleReapplication(app, user.id, body.ruleId),
+      }
+    }
+    if (body.operationIds === undefined) {
+      throw validationFailed([{ path: ['operationIds'], message: 'required' }])
+    }
+    return {
+      status: 200,
+      body: toReapplyPreview(
+        await planReapplication(app, user.id, body.operationIds),
+      ),
+    }
+  },
 })
 
 export const applyRulesReapplicationRoute = defineUserRoute({
@@ -225,6 +238,7 @@ export const applyRulesReapplicationRoute = defineUserRoute({
     'Apply the previewed changes kept by the user, all or nothing, refused when the rules or the operations changed since the preview (REG-05)',
   tag,
   body: applyRulesRequestSchema,
+  requestBody: { format: 'json', limit: '6mb' },
   params: noParams,
   responses: {
     200: {

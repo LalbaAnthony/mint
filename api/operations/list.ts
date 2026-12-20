@@ -1,7 +1,10 @@
 import { Op, Sequelize } from 'sequelize'
 import type { Order, WhereOptions } from 'sequelize'
+import { maxReappliedOperations } from '@mint/shared/schemas/rules'
 import type {
   OperationGroup,
+  OperationIdListQuery,
+  OperationIdListResponse,
   OperationListQuery,
   OperationListResponse,
 } from '@mint/shared/types/operations'
@@ -78,7 +81,7 @@ function absoluteAmount() {
   return Sequelize.fn('abs', Sequelize.col('amount_cents'))
 }
 
-function orderOf(query: OperationListQuery): Order {
+function orderOf(query: OperationIdListQuery): Order {
   const direction = query.order === 'asc' ? 'ASC' : 'DESC'
   return query.sort === 'amount'
     ? [
@@ -93,11 +96,11 @@ function orderOf(query: OperationListQuery): Order {
       ]
 }
 
-export async function listOperations(
+async function operationConditions(
   data: DataAccess,
   userId: string,
-  query: OperationListQuery,
-): Promise<OperationListResponse> {
+  query: OperationIdListQuery,
+): Promise<WhereOptions<TransactionAttributes>> {
   const conditions: WhereOptions<TransactionAttributes>[] = [{ userId }]
   if (query.from !== undefined) {
     conditions.push({ date: { [Op.gte]: query.from } })
@@ -191,8 +194,16 @@ export async function listOperations(
           },
     )
   }
+  return { [Op.and]: conditions }
+}
+
+export async function listOperations(
+  data: DataAccess,
+  userId: string,
+  query: OperationListQuery,
+): Promise<OperationListResponse> {
   const { rows, count } = await data.models.Transaction.findAndCountAll({
-    where: { [Op.and]: conditions },
+    where: await operationConditions(data, userId, query),
     order: orderOf(query),
     limit: query.pageSize,
     offset: (query.page - 1) * query.pageSize,
@@ -203,4 +214,18 @@ export async function listOperations(
     page: query.page,
     pageSize: query.pageSize,
   }
+}
+
+export async function listOperationIds(
+  data: DataAccess,
+  userId: string,
+  query: OperationIdListQuery,
+): Promise<OperationIdListResponse> {
+  const { rows, count } = await data.models.Transaction.findAndCountAll({
+    attributes: ['id'],
+    where: await operationConditions(data, userId, query),
+    order: orderOf(query),
+    limit: maxReappliedOperations,
+  })
+  return { ids: rows.map((row) => row.id), total: count }
 }

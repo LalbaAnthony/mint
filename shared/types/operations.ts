@@ -4,6 +4,8 @@ import type {
   createTransferRequestSchema,
   operationDirectionSchema,
   operationGroupSchema,
+  operationIdListQuerySchema,
+  operationIdListResponseSchema,
   operationListQuerySchema,
   operationListResponseSchema,
   operationSaveResponseSchema,
@@ -46,6 +48,12 @@ export type OperationListQuery = z.infer<typeof operationListQuerySchema>
 export type OperationListQueryInput = z.input<typeof operationListQuerySchema>
 
 export type OperationListResponse = z.infer<typeof operationListResponseSchema>
+
+export type OperationIdListQuery = z.infer<typeof operationIdListQuerySchema>
+
+export type OperationIdListResponse = z.infer<
+  typeof operationIdListResponseSchema
+>
 
 export type UsageCounts = z.infer<typeof usageCountsSchema>
 

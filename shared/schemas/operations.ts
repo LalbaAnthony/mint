@@ -209,3 +209,14 @@ export const operationListResponseSchema = z
     pageSize: z.number().int(),
   })
   .meta({ id: 'OperationListResponse' })
+
+export const operationIdListQuerySchema = operationListQuerySchema
+  .omit({ page: true, pageSize: true })
+  .meta({ id: 'OperationIdListQuery' })
+
+export const operationIdListResponseSchema = z
+  .object({
+    ids: z.array(z.uuid()),
+    total: z.number().int(),
+  })
+  .meta({ id: 'OperationIdListResponse' })

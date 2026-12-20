@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import {
+  reapplyRulesPreviewSchema,
   ruleListResponseSchema,
   ruleSchema,
   ruleSuggestionSchema,
 } from '@mint/shared/schemas/rules'
-import type { Rule, RuleSuggestion } from '@mint/shared/types/rules'
+import type {
+  ReapplyRulesPreview,
+  Rule,
+  RuleSuggestion,
+} from '@mint/shared/types/rules'
 
 const { t } = useI18n()
 const connectivity = useConnectivityStore()
@@ -70,13 +75,36 @@ onMounted(async () => {
   }
 })
 
+const reapplyRule = ref<Rule | null>(null)
+const reapplyPreview = ref<ReapplyRulesPreview | null>(null)
+const reapplyOpen = ref(false)
+
+async function offerReapplication(rule: Rule): Promise<void> {
+  try {
+    const preview = await apiCall(
+      'POST',
+      '/rules/reapply/preview',
+      reapplyRulesPreviewSchema,
+      { ruleId: rule.id },
+    )
+    if (preview.changes.length === 0) {
+      return
+    }
+    reapplyRule.value = rule
+    reapplyPreview.value = preview
+    reapplyOpen.value = true
+  } catch (error) {
+    notifyFailure(error)
+  }
+}
+
 async function saved(rule: Rule): Promise<void> {
   toast.add({
     title: t('rules.saved', { pattern: rule.pattern }),
     icon: icons.success,
     color: 'success',
   })
-  await load()
+  await Promise.all([load(), offerReapplication(rule)])
 }
 
 const list = useTemplateRef<HTMLElement>('list')
@@ -101,14 +129,19 @@ const { move } = useSortableList(list, {
 })
 
 async function toggle(rule: Rule): Promise<void> {
+  let updated: Rule
   try {
-    await apiCall('PATCH', `/rules/${rule.id}`, ruleSchema, {
+    updated = await apiCall('PATCH', `/rules/${rule.id}`, ruleSchema, {
       active: !rule.active,
     })
-    await load()
   } catch (error) {
     notifyFailure(error)
+    return
   }
+  await Promise.all([
+    load(),
+    updated.active ? offerReapplication(updated) : Promise.resolve(),
+  ])
 }
 
 const ruleToDelete = ref<Rule | null>(null)
@@ -392,6 +425,12 @@ const skeletonRows = useRememberedCount(
       :rule="editedRule"
       :draft="draft"
       @saved="saved"
+    />
+    <ReapplyRulesModal
+      v-if="reapplyRule !== null"
+      v-model:open="reapplyOpen"
+      :rule="reapplyRule"
+      :initial-preview="reapplyPreview"
     />
     <ConfirmModal
       v-model:open="deleteOpen"

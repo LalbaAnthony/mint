@@ -1125,6 +1125,17 @@
         "enum": ["needs", "wants", "save"]
       },
       "OperationDirection": { "type": "string", "enum": ["debit", "credit"] },
+      "OperationIdListResponse": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": { "type": "string", "format": "uuid" }
+          },
+          "total": { "type": "integer" }
+        },
+        "required": ["ids", "total"]
+      },
       "OperationSaveResponse": {
         "type": "object",
         "properties": {
@@ -2240,9 +2251,10 @@
           "skipped": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/ReapplyRuleSkip" }
-          }
+          },
+          "omitted": { "type": "integer" }
         },
-        "required": ["changes", "skipped"]
+        "required": ["changes", "skipped", "omitted"]
       },
       "ReapplyRuleChange": {
         "type": "object",
@@ -2284,6 +2296,7 @@
         "type": "string",
         "enum": [
           "no_matching_rule",
+          "higher_priority_rule",
           "unchanged",
           "too_many_tags",
           "adjustment",
@@ -2300,10 +2313,10 @@
             "type": "array",
             "items": { "type": "string", "format": "uuid" },
             "minItems": 1,
-            "maxItems": 50
-          }
-        },
-        "required": ["operationIds"]
+            "maxItems": 5000
+          },
+          "ruleId": { "type": "string", "format": "uuid" }
+        }
       },
       "ApplyRulesResponse": {
         "type": "object",
@@ -2317,7 +2330,7 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/ReappliedClassification" },
             "minItems": 1,
-            "maxItems": 50
+            "maxItems": 5000
           }
         },
         "required": ["changes"]
@@ -6568,6 +6581,167 @@
         }
       }
     },
+    "/api/v1/operations/ids": {
+      "get": {
+        "summary": "Identifiers of the operations matching the filters of the list, in its order, at most 5000, with their total, to select them all (REG-05)",
+        "tags": ["operations"],
+        "security": [{ "session": [] }],
+        "parameters": [
+          {
+            "schema": { "$ref": "#/components/schemas/OperationSortField" },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": { "$ref": "#/components/schemas/SortOrder" },
+            "required": false,
+            "name": "order",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "maxLength": 100 },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "format": "date" },
+            "required": false,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "format": "date" },
+            "required": false,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "format": "uuid" },
+              "maxItems": 200
+            },
+            "required": false,
+            "name": "accountIds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": { "$ref": "#/components/schemas/OperationGroup" },
+              "maxItems": 200
+            },
+            "required": false,
+            "name": "groups",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "format": "uuid" },
+              "maxItems": 200
+            },
+            "required": false,
+            "name": "categoryIds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "format": "uuid" },
+              "maxItems": 200
+            },
+            "required": false,
+            "name": "tagIds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 99999999999
+            },
+            "required": false,
+            "name": "minCents",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 99999999999
+            },
+            "required": false,
+            "name": "maxCents",
+            "in": "query"
+          },
+          {
+            "schema": { "$ref": "#/components/schemas/OperationDirection" },
+            "required": false,
+            "name": "direction",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": { "$ref": "#/components/schemas/TransactionOrigin" },
+              "maxItems": 200
+            },
+            "required": false,
+            "name": "origins",
+            "in": "query"
+          },
+          {
+            "schema": { "$ref": "#/components/schemas/TransactionStatus" },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "enum": ["true", "false"] },
+            "required": false,
+            "name": "reconciled",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "enum": ["true", "false"] },
+            "required": false,
+            "name": "unconfirmed",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching identifiers and their total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationIdListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/operations/{id}": {
       "patch": {
         "summary": "Modify an expense or an income, generated ones included (OPE-06, EXE-04)",
@@ -8135,7 +8309,7 @@
     },
     "/api/v1/rules/reapply/preview": {
       "post": {
-        "summary": "Preview what the active rules would change on selected operations: category, conversion into a transfer or tags, and why the others stay unchanged (REG-05)",
+        "summary": "Preview what the active rules would change on selected operations, or what one rule would change on every operation it governs (at most 5000 changes, the most recent, the others counted as omitted): category, conversion into a transfer or tags, and why the others stay unchanged (REG-05)",
         "tags": ["rules"],
         "security": [{ "session": [] }],
         "parameters": [
@@ -8162,7 +8336,7 @@
         },
         "responses": {
           "200": {
-            "description": "Changes and skipped operations",
+            "description": "Changes, skipped operations and omitted changes",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ReapplyRulesPreview" }
@@ -8186,7 +8360,7 @@
             }
           },
           "404": {
-            "description": "Unknown operation",
+            "description": "Unknown operation or rule",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiError" }

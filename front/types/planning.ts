@@ -13,6 +13,7 @@ import type {
   SortOrder,
 } from '@mint/shared/types/operations'
 import type { PaymentMethod } from '@mint/shared/types/payment-methods'
+import type { ReapplyRulesPreview, Rule } from '@mint/shared/types/rules'
 import type { Tag } from '@mint/shared/types/tags'
 import type { AccountOption } from './forms'
 import type {
@@ -165,7 +166,9 @@ export type OperationRowEmits = {
 }
 
 export interface ReapplyRulesModalProps {
-  operationIds: string[]
+  operationIds?: string[]
+  rule?: Rule | null
+  initialPreview?: ReapplyRulesPreview | null
 }
 
 export type ReapplyRulesModalEmits = {

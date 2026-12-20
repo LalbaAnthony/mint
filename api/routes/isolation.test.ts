@@ -575,6 +575,15 @@ const scenarios: Record<string, Scenario> = {
     )
     expect(tagged.body.items).toEqual([])
   },
+  'get /operations/ids': async (actors) => {
+    const all = await actors.aliceClient.get('/operations/ids')
+    expect(all.status).toBe(200)
+    expect(all.body.ids).not.toContain(actors.bobResources.operationId)
+    const filtered = await actors.aliceClient.get(
+      `/operations/ids?accountIds=${actors.bobResources.accountId}&tagIds=${actors.bobResources.tagId}`,
+    )
+    expect(filtered.body).toEqual({ ids: [], total: 0 })
+  },
   'get /search': async (actors) => {
     const bob = await actors.aliceClient.get('/search?q=Bob')
     expect(bob.status).toBe(200)
@@ -901,11 +910,18 @@ const scenarios: Record<string, Scenario> = {
   'get /rules/suggestion': crossRead(
     ({ operationId }) => `/rules/suggestion?operationId=${operationId}`,
   ),
-  'post /rules/reapply/preview': crossAccess(
-    'post',
-    () => '/rules/reapply/preview',
-    ({ operationId }) => ({ operationIds: [operationId] }),
-  ),
+  'post /rules/reapply/preview': async (actors) => {
+    await crossAccess(
+      'post',
+      () => '/rules/reapply/preview',
+      ({ operationId }) => ({ operationIds: [operationId] }),
+    )(actors)
+    await crossAccess(
+      'post',
+      () => '/rules/reapply/preview',
+      ({ ruleId }) => ({ ruleId }),
+    )(actors)
+  },
   'post /rules/reapply': crossAccess(
     'post',
     () => '/rules/reapply',

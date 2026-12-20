@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { accountOverviewSchema } from '@mint/shared/schemas/accounts'
 import {
+  operationIdListResponseSchema,
   operationListResponseSchema,
   operationSaveResponseSchema,
 } from '@mint/shared/schemas/operations'
@@ -439,6 +440,38 @@ describe('OPE-05 list, sort, search and filter', () => {
       'Epargne',
       'Epargne',
     ])
+  })
+
+  it('lists the identifiers matching the filters in the order of the list, to select them all (REG-05, ADR 0043)', async () => {
+    const user = await client()
+    const accountId = await createAccount(user)
+    const otherId = await createAccount(user, { name: 'Revolut' })
+    const small = await createOperation(user, accountId, {
+      date: '2026-11-04',
+      amountCents: -100,
+    })
+    const large = await createOperation(user, accountId, {
+      date: '2026-11-02',
+      amountCents: -9_000,
+    })
+    await createOperation(user, otherId, { date: '2026-11-03' })
+
+    const byAmount = await user.get(
+      `/operations/ids?accountIds=${accountId}&sort=amount&order=desc`,
+    )
+    const byDate = await user.get(`/operations/ids?accountIds=${accountId}`)
+    const invalid = await user.get('/operations/ids?direction=up')
+
+    expect(byAmount.status).toBe(200)
+    expect(operationIdListResponseSchema.parse(byAmount.body)).toEqual({
+      ids: [large, small],
+      total: 2,
+    })
+    expect(operationIdListResponseSchema.parse(byDate.body).ids).toEqual([
+      small,
+      large,
+    ])
+    expect(invalid.status).toBe(400)
   })
 
   it('rejects an invalid query', async () => {

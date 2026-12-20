@@ -1,14 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { Op } from 'sequelize'
 import type { Transaction } from 'sequelize'
-import { firstMatchingRule } from '@mint/shared/engines/rules'
+import { firstMatchingRule, ruleMatches } from '@mint/shared/engines/rules'
+import { maxReappliedOperations } from '@mint/shared/schemas/rules'
 import { maxTagsPerItem } from '@mint/shared/schemas/tags'
 import type { Operation } from '@mint/shared/types/operations'
 import type {
   ReappliedClassification,
+  ReapplyRuleChange,
   ReapplyRulesPreview,
+  ReapplyRuleSkip,
   ReapplySkipReason,
   RuleInput,
+  RuleSubject,
 } from '@mint/shared/types/rules'
 import { conflict, notFound } from '../http/http-error.js'
 import { toOperations } from '../operations/operations.js'
@@ -25,7 +29,20 @@ import type {
   ReapplyOutcome,
   ReapplyPlan,
 } from '../types/rules.js'
-import { createRegexMatcher, loadRuleInputs, ruleLabelOf } from './rules.js'
+import {
+  createRegexMatcher,
+  findUserRule,
+  loadRuleInputs,
+  ruleLabelOf,
+} from './rules.js'
+
+function subjectOf(operation: TransactionModel): RuleSubject {
+  return {
+    accountId: operation.accountId,
+    amountCents: operation.amountCents,
+    label: ruleLabelOf(operation),
+  }
+}
 
 function skip(reason: ReapplySkipReason): ReapplyOutcome {
   return { kind: 'skip', reason }
@@ -169,11 +186,7 @@ async function planOperation(
   }
   const rule = firstMatchingRule(
     context.rules,
-    {
-      accountId: operation.accountId,
-      amountCents: operation.amountCents,
-      label: ruleLabelOf(operation),
-    },
+    subjectOf(operation),
     context.matcher,
   )
   if (rule === null) {
@@ -197,20 +210,12 @@ async function planOperation(
   throw new Error(`Rule ${rule.id} has no classification`)
 }
 
-export async function planReapplication(
+async function createContext(
   data: DataAccess,
   userId: string,
-  operationIds: readonly string[],
   transaction?: Transaction,
-): Promise<ReapplyPlan[]> {
-  const operations = await loadSelectedOperations(
-    data,
-    userId,
-    operationIds,
-    transaction,
-  )
-  const views = await toOperations(data, operations, transaction)
-  const context: ReapplyContext = {
+): Promise<ReapplyContext> {
+  return {
     data,
     userId,
     rules: await loadRuleInputs(data, userId, transaction),
@@ -228,6 +233,17 @@ export async function planReapplication(
     claimedCounterparts: new Set(),
     transaction,
   }
+}
+
+async function planOperations(
+  context: ReapplyContext,
+  operations: readonly TransactionModel[],
+): Promise<ReapplyPlan[]> {
+  const views = await toOperations(
+    context.data,
+    operations,
+    context.transaction,
+  )
   const plans: ReapplyPlan[] = []
   for (const [index, operation] of operations.entries()) {
     const view = views[index]
@@ -243,20 +259,87 @@ export async function planReapplication(
   return plans
 }
 
+export async function planReapplication(
+  data: DataAccess,
+  userId: string,
+  operationIds: readonly string[],
+  transaction?: Transaction,
+): Promise<ReapplyPlan[]> {
+  const operations = await loadSelectedOperations(
+    data,
+    userId,
+    operationIds,
+    transaction,
+  )
+  return planOperations(
+    await createContext(data, userId, transaction),
+    operations,
+  )
+}
+
+function changesOf(plans: readonly ReapplyPlan[]): ReapplyRuleChange[] {
+  return plans.flatMap(({ view, outcome }) =>
+    outcome.kind === 'change'
+      ? [{ operation: view, after: outcome.after }]
+      : [],
+  )
+}
+
+function skipsOf(plans: readonly ReapplyPlan[]): ReapplyRuleSkip[] {
+  return plans.flatMap(({ operation, outcome }) =>
+    outcome.kind === 'skip'
+      ? [{ operationId: operation.id, reason: outcome.reason }]
+      : [],
+  )
+}
+
 export function toReapplyPreview(
   plans: readonly ReapplyPlan[],
 ): ReapplyRulesPreview {
+  return { changes: changesOf(plans), skipped: skipsOf(plans), omitted: 0 }
+}
+
+export async function previewRuleReapplication(
+  data: DataAccess,
+  userId: string,
+  ruleId: string,
+): Promise<ReapplyRulesPreview> {
+  await findUserRule(data, userId, ruleId)
+  const context = await createContext(data, userId)
+  const rule = context.rules.find((candidate) => candidate.id === ruleId)
+  if (rule === undefined) {
+    return { changes: [], skipped: [], omitted: 0 }
+  }
+  const operations = await data.models.Transaction.findAll({
+    where: { userId },
+    order: [
+      ['date', 'DESC'],
+      ['createdAt', 'DESC'],
+      ['id', 'DESC'],
+    ],
+  })
+  const governed: TransactionModel[] = []
+  const outranked: ReapplyRuleSkip[] = []
+  for (const operation of operations) {
+    const subject = subjectOf(operation)
+    if (!ruleMatches(rule, subject, context.matcher)) {
+      continue
+    }
+    if (firstMatchingRule(context.rules, subject, context.matcher) === rule) {
+      governed.push(operation)
+    } else {
+      outranked.push({
+        operationId: operation.id,
+        reason: 'higher_priority_rule',
+      })
+    }
+  }
+  const plans = await planOperations(context, governed)
+  const changes = changesOf(plans)
   return {
-    changes: plans.flatMap(({ view, outcome }) =>
-      outcome.kind === 'change'
-        ? [{ operation: view, after: outcome.after }]
-        : [],
-    ),
-    skipped: plans.flatMap(({ operation, outcome }) =>
-      outcome.kind === 'skip'
-        ? [{ operationId: operation.id, reason: outcome.reason }]
-        : [],
-    ),
+    changes: changes.slice(0, maxReappliedOperations),
+    skipped: [...outranked, ...skipsOf(plans)],
+    omitted: Math.max(0, changes.length - maxReappliedOperations),
   }
 }
 

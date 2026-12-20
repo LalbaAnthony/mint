@@ -38,5 +38,9 @@ export function useFormatters() {
     }).format(cents / 100)
   }
 
-  return { formatDateTime, formatDate, formatMonth, formatMoney }
+  function formatCount(value: number): string {
+    return new Intl.NumberFormat(locale.value).format(value)
+  }
+
+  return { formatDateTime, formatDate, formatMonth, formatMoney, formatCount }
 }
