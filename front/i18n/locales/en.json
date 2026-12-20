@@ -90,6 +90,11 @@
     "errorText": "The data could not be loaded.",
     "retry": "Try again"
   },
+  "pagination": {
+    "goToPage": "Go to page",
+    "confirm": "OK",
+    "outOfRange": "Between 1 and {max}"
+  },
   "money": {
     "symbol": "€",
     "belowThreshold": "below the alert threshold",

@@ -90,6 +90,11 @@
     "errorText": "Les données n'ont pas pu être chargées.",
     "retry": "Réessayer"
   },
+  "pagination": {
+    "goToPage": "Aller à la page",
+    "confirm": "OK",
+    "outOfRange": "Entre 1 et {max}"
+  },
   "money": {
     "symbol": "€",
     "belowThreshold": "sous le seuil d'alerte",

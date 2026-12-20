@@ -92,6 +92,13 @@ watch(filter, () => {
   page.value = 1
 })
 
+watch(
+  () => lastPageOf(filtered.value.length, pageSize),
+  (lastPage) => {
+    page.value = Math.min(page.value, lastPage)
+  },
+)
+
 const filterItems = computed<SelectItem<ReviewFilter>[]>(() => [
   { label: t('imports.filters.all', { n: counts.value.valid }), value: 'all' },
   { label: t('imports.filters.toCategorize'), value: 'toCategorize' },
@@ -286,7 +293,7 @@ useShortcut('submit', () => emit('validate', decisions.value), {
         />
       </ListRow>
     </ul>
-    <UPagination
+    <ListPagination
       v-if="filtered.length > pageSize"
       v-model:page="page"
       :items-per-page="pageSize"

@@ -44,6 +44,23 @@ export interface AppFormEmits {
   submit: []
 }
 
+export interface ListPaginationProps {
+  total: number
+  itemsPerPage: number
+}
+
+export interface PageJumpProps {
+  lastPage: number
+}
+
+export interface PageJumpEmits {
+  jump: [page: number]
+}
+
+export interface PageJumpState {
+  page: string
+}
+
 export interface AmountInputProps {
   placeholder?: string
 }

@@ -60,10 +60,16 @@ async function fetchOperations(): Promise<void> {
     return
   }
   try {
-    result.value = await apiGet(
+    const response = await apiGet(
       `/operations?${operationQuery(filters.value, sorting.value, page.value, pageSize, locale.value)}`,
       operationListResponseSchema,
     )
+    const lastPage = lastPageOf(response.total, pageSize)
+    if (page.value > lastPage) {
+      page.value = lastPage
+      return
+    }
+    result.value = response
   } catch (error) {
     if (error instanceof ApiError && error.code === 'offline_unavailable') {
       await loadOffline()
@@ -634,7 +640,7 @@ const skeletonRows = useRememberedCount(
             v-if="!connectivity.offline && result.total > pageSize"
             class="flex justify-center pt-4"
           >
-            <UPagination
+            <ListPagination
               v-model:page="page"
               :total="result.total"
               :items-per-page="pageSize"

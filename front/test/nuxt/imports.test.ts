@@ -7,6 +7,7 @@ import type {
   ImportRow,
 } from '@mint/shared/types/imports'
 import ImportMappingForm from '~/components/ImportMappingForm.vue'
+import ImportReview from '~/components/ImportReview.vue'
 import ImportPage from '~/pages/import/index.vue'
 import { installFakeApi } from '../fake-api'
 import {
@@ -17,6 +18,7 @@ import {
   categories,
   focusedTestId,
   livret,
+  selectByTestId,
 } from '../planning-fixtures'
 import { mountInApp } from '../app'
 
@@ -218,6 +220,32 @@ describe('import view (IMP-01 to IMP-08)', () => {
     await vi.waitFor(() => {
       expect(wrapper.find('[data-testid="import-select"]').exists()).toBe(true)
     })
+  })
+})
+
+describe('pages of the import review (IMP-07, ADR 0047)', () => {
+  it('goes back to the last remaining page when the filter empties the current one', async () => {
+    const wrapper = await mountInApp(ImportReview, {
+      props: {
+        rows: Array.from({ length: 51 }, (_, index) =>
+          row({ rowIndex: index + 1 }),
+        ),
+        accountId: ids.current,
+        busy: false,
+      },
+    })
+    mounted.push(wrapper)
+    selectByTestId(wrapper, 'import-filter')?.choose('toCategorize')
+    await nextTick()
+    await wrapper.get('[aria-label="Page 2"]').trigger('click')
+    expect(wrapper.find('[data-testid="import-row-51"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="import-row-1"]').exists()).toBe(false)
+
+    selectByTestId(wrapper, 'import-category-51')?.choose(ids.groceries)
+    await nextTick()
+
+    expect(wrapper.find('[data-testid="import-row-1"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="list-pagination"]').exists()).toBe(false)
   })
 })
 

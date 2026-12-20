@@ -147,6 +147,73 @@ describe('operations list (OPE-03 to OPE-05)', () => {
   })
 })
 
+describe('pages of the operations list (OPE-05, ADR 0047)', () => {
+  const secondPagePath = '/operations?page=2&pageSize=50&sort=date&order=desc'
+
+  it('opens the last page by its number', async () => {
+    const api = installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [`GET ${listPath}`]: () => ({ ...page(), total: 51 }),
+      [`GET ${secondPagePath}`]: () => ({ ...page(), total: 51, page: 2 }),
+    })
+    const wrapper = await mountPage()
+    await vi.waitFor(() => {
+      expect(wrapper.find('[aria-label="Page 2"]').exists()).toBe(true)
+    })
+
+    await wrapper.get('[aria-label="Page 2"]').trigger('click')
+
+    await vi.waitFor(() => {
+      expect(api.requests.map((request) => request.path)).toContain(
+        secondPagePath,
+      )
+    })
+  })
+
+  it('goes back to the last remaining page when the only operation of the last page is deleted', async () => {
+    const last = operation({
+      id: '00000000-0000-4000-8000-0000000000d9',
+      label: 'Dernière',
+    })
+    let deleted = false
+    installFakeApi(fetchMock, {
+      ...referentialHandlers(),
+      [`GET ${listPath}`]: () => ({ ...page(), total: deleted ? 50 : 51 }),
+      [`GET ${secondPagePath}`]: () => ({
+        items: deleted ? [] : [last],
+        total: deleted ? 50 : 51,
+        page: 2,
+        pageSize: 50,
+      }),
+      [`DELETE /operations/${last.id}`]: () => {
+        deleted = true
+      },
+    })
+    setViewportWidth(390)
+    const wrapper = await mountPage()
+    await vi.waitFor(() => {
+      expect(wrapper.find('[aria-label="Page 2"]').exists()).toBe(true)
+    })
+    await wrapper.get('[aria-label="Page 2"]').trigger('click')
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('Dernière')
+    })
+
+    wrapper.getComponent(OperationRow).vm.$emit('delete', last)
+    await vi.waitFor(() => {
+      expect(findInBody('[data-testid="confirm-modal-confirm"]')).not.toBeNull()
+    })
+    findInBody('[data-testid="confirm-modal-confirm"]')?.click()
+
+    await vi.waitFor(() => {
+      const list = wrapper.get('[data-testid="operations-list"]').text()
+      expect(list).not.toContain('Dernière')
+      expect(list).toContain('Courses')
+    })
+    expect(wrapper.text()).not.toContain('Aucune opération')
+  })
+})
+
 describe('operations of an account (OPE-05, ADR 0040)', () => {
   it('opens filtered on the linked account, with the filters folded', async () => {
     const filteredPath = `${listPath}&accountIds=${ids.current}`
