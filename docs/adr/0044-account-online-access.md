@@ -1,6 +1,6 @@
 # ADR 0044 · Espace en ligne des comptes
 
-Statut : acceptée · 20 décembre 2026 · Exigences : CPT-10, CPT-01, CPT-07, CPT-08, AUTH-08, NF-PWA-02, CHG-41, CHG-44, CHG-47, CHG-68, CHG-69, CHG-107 · Ajoute CPT-10 au cahier des charges, CHG-107, une entrée à la table CHG-44 et des entrées du registre des décisions à la charte graphique
+Statut : acceptée, amendée par ADR 0045 (bouton juste avant le menu, masqué sous 640 px) · 20 décembre 2026 · Exigences : CPT-10, CPT-01, CPT-07, CPT-08, AUTH-08, NF-PWA-02, CHG-41, CHG-44, CHG-47, CHG-68, CHG-69, CHG-107 · Ajoute CPT-10 au cahier des charges, CHG-107, une entrée à la table CHG-44 et des entrées du registre des décisions à la charte graphique
 
 ## Contexte
 

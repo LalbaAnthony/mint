@@ -107,7 +107,6 @@ function actionItems(account: Account): DropdownMenuItem[][] {
               concealable
               class="text-sm font-semibold"
             />
-            <AccountOperationsButton :account="account" />
             <AccountOnlineAccessButton :account="account" />
             <UDropdownMenu
               :items="actionItems(account)"

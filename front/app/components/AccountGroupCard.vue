@@ -50,6 +50,14 @@ function details(account: Account): string {
     .join(' · ')
 }
 
+function hasBalanceExtras(account: Account): boolean {
+  return (
+    account.investment !== null ||
+    (account.interest !== null && account.interest.acquiredCents > 0) ||
+    account.depositCapExcessCents !== null
+  )
+}
+
 function actionItems(account: Account): DropdownMenuItem[][] {
   const select = (kind: AccountActionKind) =>
     emit('accountAction', { kind, account })
@@ -187,58 +195,80 @@ function actionItems(account: Account): DropdownMenuItem[][] {
             :usage="account.usage"
             :icon="account.icon"
           />
-          <div class="min-w-0 flex-1">
-            <p
-              class="truncate text-sm font-medium text-highlighted"
-              data-testid="account-name"
-            >
-              {{ account.name }}
-            </p>
-            <p class="truncate text-xs text-muted">{{ details(account) }}</p>
-          </div>
-          <UBadge
-            v-if="
-              account.reconciliationGapCents !== null &&
-              account.reconciliationGapCents !== 0
-            "
-            :label="t('statements.unresolved')"
-            :icon="icons.belowThreshold"
-            color="warning"
-            variant="soft"
-            size="sm"
-            data-testid="account-gap"
-          />
-          <div class="flex flex-col items-end">
-            <MoneyAmount
-              :cents="account.currentBalanceCents"
-              :threshold="account.lowBalanceThresholdCents"
-              concealable
-              class="text-sm font-semibold"
-              data-testid="account-balance"
-            />
-            <InvestmentGain
-              v-if="account.investment !== null"
-              :summary="account.investment"
-              concealable
-            />
-            <span
+          <div
+            class="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-2 sm:contents"
+            data-testid="account-summary"
+          >
+            <div class="min-w-0 flex-1 max-sm:contents">
+              <p
+                class="truncate text-sm font-medium text-highlighted max-sm:order-1 max-sm:min-w-0 max-sm:flex-1"
+                data-testid="account-name"
+              >
+                {{ account.name }}
+              </p>
+              <p
+                class="truncate text-xs text-muted max-sm:order-4 max-sm:min-w-0 max-sm:flex-1"
+                data-testid="account-details"
+              >
+                {{ details(account) }}
+              </p>
+            </div>
+            <UBadge
               v-if="
-                account.interest !== null && account.interest.acquiredCents > 0
+                account.reconciliationGapCents !== null &&
+                account.reconciliationGapCents !== 0
               "
-              class="inline-flex items-center gap-1 text-xs text-muted"
-              data-testid="account-interest"
-            >
-              {{ t('interest.rowLabel') }}
+              :label="t('statements.unresolved')"
+              :icon="icons.belowThreshold"
+              color="warning"
+              variant="soft"
+              size="sm"
+              class="max-sm:order-5"
+              data-testid="account-gap"
+            />
+            <div class="flex flex-col items-end max-sm:contents">
               <MoneyAmount
-                :cents="account.interest.acquiredCents"
-                variant="flow"
+                :cents="account.currentBalanceCents"
+                :threshold="account.lowBalanceThresholdCents"
                 concealable
+                class="text-sm font-semibold max-sm:order-2"
+                data-testid="account-balance"
               />
-            </span>
-            <CapExcessBadge
-              v-if="account.depositCapExcessCents !== null"
-              :excess-cents="account.depositCapExcessCents"
-              concealable
+              <div
+                v-if="hasBalanceExtras(account)"
+                class="flex flex-col items-end max-sm:order-6"
+                data-testid="account-balance-extras"
+              >
+                <InvestmentGain
+                  v-if="account.investment !== null"
+                  :summary="account.investment"
+                  concealable
+                />
+                <span
+                  v-if="
+                    account.interest !== null &&
+                    account.interest.acquiredCents > 0
+                  "
+                  class="inline-flex items-center gap-1 text-xs whitespace-nowrap text-muted"
+                  data-testid="account-interest"
+                >
+                  {{ t('interest.rowLabel') }}
+                  <MoneyAmount
+                    :cents="account.interest.acquiredCents"
+                    variant="flow"
+                    concealable
+                  />
+                </span>
+                <CapExcessBadge
+                  v-if="account.depositCapExcessCents !== null"
+                  :excess-cents="account.depositCapExcessCents"
+                  concealable
+                />
+              </div>
+            </div>
+            <span
+              class="basis-full max-sm:order-3 sm:hidden"
+              aria-hidden="true"
             />
           </div>
           <template v-if="reordering">
@@ -266,7 +296,6 @@ function actionItems(account: Account): DropdownMenuItem[][] {
             />
           </template>
           <template v-else>
-            <AccountOperationsButton :account="account" />
             <AccountOnlineAccessButton :account="account" />
             <UDropdownMenu
               :items="actionItems(account)"

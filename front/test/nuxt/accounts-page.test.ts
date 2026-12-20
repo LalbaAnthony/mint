@@ -494,7 +494,83 @@ describe('reorder mode (CPT-01)', () => {
   })
 })
 
-describe('operations of an account (OPE-05, ADR 0040)', () => {
+describe('account row on a phone (CHG-108, ADR 0045)', () => {
+  function phoneOrder(element: Element): number | null {
+    const match = [...element.classList]
+      .map((name) => /^max-sm:order-(\d+)$/.exec(name))
+      .find((result) => result !== null)
+    return match?.[1] === undefined ? null : Number(match[1])
+  }
+
+  it('puts the name and the balance on the first line, then the details, the gap and the extras under 640 px', async () => {
+    const savings = account({
+      id: '00000000-0000-4000-8000-0000000000a5',
+      name: 'Livret A',
+      nature: 'regulated_savings',
+      regulatedProduct: 'livret_a',
+      usage: 'savings',
+      currentBalanceCents: 2_305_000,
+      reconciliationGapCents: -1_000,
+      depositCapExcessCents: 5_000,
+      interest: {
+        annualRatePct: 1.7,
+        periodStart: '2026-01-01',
+        acquiredCents: 12_345,
+        nextCapitalizationDate: '2026-12-31',
+        projectedCents: 15_000,
+      },
+    })
+    installFakeApi(fetchMock, {
+      'GET /accounts/overview': () => ({
+        totalCents: 2_305_000,
+        groups: [
+          { usage: 'savings', subtotalCents: 2_305_000, accounts: [savings] },
+        ],
+        archived: [],
+      }),
+      'GET /payment-methods': () => [],
+    })
+    const wrapper = await mountAccountsPage()
+    await vi.waitFor(() => {
+      expect(
+        wrapper.find(`[data-testid="account-${savings.id}"]`).exists(),
+      ).toBe(true)
+    })
+
+    const summary = wrapper.get(
+      `[data-testid="account-${savings.id}"] [data-testid="account-summary"]`,
+    )
+    expect(summary.classes()).toEqual(
+      expect.arrayContaining(['flex-wrap', 'sm:contents']),
+    )
+    const phoneLayout = [...summary.element.querySelectorAll('*')]
+      .filter((element) => phoneOrder(element) !== null)
+      .sort(
+        (first, second) => (phoneOrder(first) ?? 0) - (phoneOrder(second) ?? 0),
+      )
+      .map(
+        (element) =>
+          element.getAttribute('data-testid') ??
+          (element.classList.contains('basis-full') ? 'line-break' : ''),
+      )
+    expect(phoneLayout).toEqual([
+      'account-name',
+      'account-balance',
+      'line-break',
+      'account-details',
+      'account-gap',
+      'account-balance-extras',
+    ])
+    expect(
+      summary
+        .get('[data-testid="account-balance-extras"]')
+        .find('[data-testid="account-interest"]')
+        .exists(),
+    ).toBe(true)
+  })
+})
+
+describe('operations of an account (OPE-05, ADR 0040, ADR 0045)', () => {
   const archived = account({
     id: '00000000-0000-4000-8000-0000000000a9',
     name: 'Compte Revolut',
@@ -520,15 +596,14 @@ describe('operations of an account (OPE-05, ADR 0040)', () => {
     return wrapper
   }
 
-  it('links each active account row to its operations, by a button and the first menu entry', async () => {
+  it('links each active account row to its operations by the first menu entry only', async () => {
     const wrapper = await mountAccounts()
     const row = wrapper.get(`[data-testid="account-${current.id}"]`)
 
-    const button = row.get('[data-testid="account-operations"]')
-    expect(button.attributes('href')).toBe(`/operations?account=${current.id}`)
-    expect(button.attributes('aria-label')).toBe(
-      'Voir les opérations de Compte courant',
-    )
+    expect(row.find('[data-testid="account-operations"]').exists()).toBe(false)
+    expect(
+      row.find(`a[href="/operations?account=${current.id}"]`).exists(),
+    ).toBe(false)
     const items: unknown = row
       .getComponent({ name: 'UDropdownMenu' })
       .props('items')
@@ -549,17 +624,7 @@ describe('operations of an account (OPE-05, ADR 0040)', () => {
     ])
   })
 
-  it('hides the button in reorder mode', async () => {
-    const wrapper = await mountAccounts()
-
-    await wrapper.get('[data-testid="accounts-reorder"]').trigger('click')
-
-    expect(wrapper.find('[data-testid="account-operations"]').exists()).toBe(
-      false,
-    )
-  })
-
-  it('links each archived account row to its operations', async () => {
+  it('links each archived account row to its operations by the first menu entry only', async () => {
     const wrapper = await mountAccounts()
     const section = wrapper.get('[data-testid="archived-accounts"]')
 
@@ -571,9 +636,7 @@ describe('operations of an account (OPE-05, ADR 0040)', () => {
       expect(section.text()).toContain('Compte Revolut')
     })
     const row = section.get(`[data-testid="archived-account-${archived.id}"]`)
-    expect(
-      row.get('[data-testid="account-operations"]').attributes('href'),
-    ).toBe(`/operations?account=${archived.id}`)
+    expect(row.find('[data-testid="account-operations"]').exists()).toBe(false)
     const items: unknown = row
       .getComponent({ name: 'UDropdownMenu' })
       .props('items')
@@ -590,16 +653,13 @@ describe('operations of an account (OPE-05, ADR 0040)', () => {
     ])
   })
 
-  it('disables the button and the menu entry offline', async () => {
+  it('disables the menu entry offline', async () => {
     const wrapper = await mountAccounts()
 
     useConnectivityStore().wentOffline()
     await nextTick()
 
     const row = wrapper.get(`[data-testid="account-${current.id}"]`)
-    const button = row.get('[data-testid="account-operations"]')
-    expect(button.attributes('aria-disabled')).toBe('true')
-    expect(button.attributes('href')).toBeUndefined()
     const items: unknown = row
       .getComponent({ name: 'UDropdownMenu' })
       .props('items')
@@ -649,7 +709,7 @@ describe('online access of an account (CPT-10, ADR 0044)', () => {
     return { wrapper, api }
   }
 
-  it('opens the address in a new tab, by a button after the operations button and the second menu entry', async () => {
+  it('opens the address in a new tab, by a button before the menu, hidden under 640 px, and the second menu entry (ADR 0045)', async () => {
     const { wrapper } = await mountAccounts()
     const row = wrapper.get(`[data-testid="account-${withAccess.id}"]`)
 
@@ -661,22 +721,20 @@ describe('online access of an account (CPT-10, ADR 0044)', () => {
       "Ouvrir l'espace en ligne de Compte courant",
     )
     expect(
-      button.element
-        .closest('.contents')
-        ?.classList.contains('max-[359px]:hidden'),
+      button.element.closest('.contents')?.classList.contains('max-sm:hidden'),
     ).toBe(true)
     const order = row
       .findAll('[data-testid]')
       .map((element) => element.attributes('data-testid'))
       .filter((id) =>
         [
-          'account-operations',
+          'account-balance',
           'account-online-access',
           'account-actions',
         ].includes(id ?? ''),
       )
     expect(order).toEqual([
-      'account-operations',
+      'account-balance',
       'account-online-access',
       'account-actions',
     ])
@@ -716,9 +774,7 @@ describe('online access of an account (CPT-10, ADR 0044)', () => {
     expect(slot.classes()).toEqual(
       expect.arrayContaining(['size-8', 'min-w-8', 'max-lg:size-11']),
     )
-    expect(slot.element.parentElement?.classList).toContain(
-      'max-[359px]:hidden',
-    )
+    expect(slot.element.parentElement?.classList).toContain('max-sm:hidden')
     const items: unknown = row
       .getComponent({ name: 'UDropdownMenu' })
       .props('items')

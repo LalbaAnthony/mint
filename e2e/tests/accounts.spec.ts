@@ -54,7 +54,7 @@ async function createAccount(
   await expect(form).toBeHidden()
 }
 
-test('US-04, PAY-01: create accounts, see where my money is, attach a payment method', async ({
+test('US-04, PAY-01, ADR 0045: create accounts, see where my money is on desktop and phone, attach a payment method', async ({
   page,
 }) => {
   const guard = guardPage(page)
@@ -121,6 +121,40 @@ test('US-04, PAY-01: create accounts, see where my money is, attach a payment me
   await expect(currentGroup).toContainText('Carte CA')
   await expect(currentGroup).toContainText('Carte bancaire')
   await expect(currentGroup).toContainText('1 moyen de paiement')
+
+  await expect(page.getByTestId('account-operations')).toHaveCount(0)
+  await expect(
+    currentGroup.getByTestId('account-online-access-slot'),
+  ).toBeVisible()
+
+  await page.setViewportSize({ width: 412, height: 915 })
+  await expect(
+    currentGroup.getByTestId('account-online-access-slot'),
+  ).toBeHidden()
+  for (const row of await page
+    .locator('[data-testid^="usage-group-"] li[data-sortable-item="account"]')
+    .all()) {
+    const name = row.getByTestId('account-name')
+    expect(
+      await name.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+      await name.innerText(),
+    ).toBe(true)
+    const nameBox = await name.boundingBox()
+    const balanceBox = await row.getByTestId('account-balance').boundingBox()
+    const detailsBox = await row.getByTestId('account-details').boundingBox()
+    if (nameBox === null || balanceBox === null || detailsBox === null) {
+      throw new Error('The account row is not rendered')
+    }
+    expect(
+      Math.abs(
+        nameBox.y + nameBox.height / 2 - (balanceBox.y + balanceBox.height / 2),
+      ),
+    ).toBeLessThan(1)
+    expect(balanceBox.x).toBeGreaterThan(nameBox.x + nameBox.width)
+    expect(detailsBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height)
+  }
 
   guard.assertClean()
 })

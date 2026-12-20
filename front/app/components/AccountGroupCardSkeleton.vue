@@ -24,16 +24,29 @@ defineProps<SkeletonCountProps>()
         <ListRow as="div">
           <SkeletonControl kind="touch-icon-button" />
           <SkeletonBlock shape="text" class="size-5 shrink-0" />
-          <div class="min-w-0 flex-1">
-            <SkeletonText :width="skeletonRowWidth(index)" class="text-sm" />
-            <SkeletonText width="sm" class="text-xs" />
+          <div
+            class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 sm:contents"
+          >
+            <div class="min-w-0 flex-1 max-sm:contents">
+              <SkeletonText
+                :width="skeletonRowWidth(index)"
+                class="text-sm max-sm:order-1 max-sm:min-w-0 max-sm:flex-1"
+              />
+              <SkeletonText
+                width="sm"
+                class="text-xs max-sm:order-4 max-sm:min-w-0 max-sm:flex-1"
+              />
+            </div>
+            <SkeletonAmount
+              concealable
+              class="text-sm font-semibold max-sm:order-2"
+            />
+            <span
+              class="basis-full max-sm:order-3 sm:hidden"
+              aria-hidden="true"
+            />
           </div>
-          <SkeletonAmount concealable class="text-sm font-semibold" />
-          <SkeletonControl kind="touch-icon-button" />
-          <SkeletonControl
-            kind="touch-icon-button"
-            class="max-[359px]:hidden"
-          />
+          <SkeletonControl kind="touch-icon-button" class="max-sm:hidden" />
           <SkeletonControl kind="touch-icon-button" />
         </ListRow>
       </li>

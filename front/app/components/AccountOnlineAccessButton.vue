@@ -7,7 +7,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="contents max-[359px]:hidden">
+  <div class="contents max-sm:hidden">
     <span
       v-if="account.onlineAccessUrl === null"
       class="size-8 min-w-8 max-lg:size-11"

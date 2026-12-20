@@ -1,6 +1,6 @@
 # ADR 0040 · Opérations d'un compte depuis la vue Comptes
 
-Statut : acceptée · 5 décembre 2026 · Exigences : CPT-07, CPT-08, OPE-05, NF-PWA-02, CHG-12, CHG-41, CHG-44, CHG-47, CHG-48, CHG-68 · Amende CPT-08 du cahier des charges et le registre des décisions de la charte graphique
+Statut : acceptée, amendée par ADR 0045 (bouton retiré de la ligne, entrée de menu seule) · 5 décembre 2026 · Exigences : CPT-07, CPT-08, OPE-05, NF-PWA-02, CHG-12, CHG-41, CHG-44, CHG-47, CHG-48, CHG-68 · Amende CPT-08 du cahier des charges et le registre des décisions de la charte graphique
 
 ## Contexte
 

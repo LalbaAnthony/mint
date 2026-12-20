@@ -125,7 +125,6 @@
     "restoredNotice": "{name} restauré.",
     "archivedSection": "Comptes archivés ({n})",
     "viewOperations": "Voir les opérations",
-    "viewOperationsOf": "Voir les opérations de {name}",
     "openOnlineAccess": "Ouvrir l'espace en ligne",
     "openOnlineAccessOf": "Ouvrir l'espace en ligne de {name}",
     "icon": {
