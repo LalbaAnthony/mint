@@ -14,7 +14,8 @@ run_step() {
 
 cp .env.example .env
 
-run_step npm install
+run_step npm ci
+run_step npx -y playwright install chromium webkit
 run_step docker compose --profile dev up -d --build --wait
 run_step docker compose --profile dev exec -T api-dev npm run migrate -- up
 run_step docker compose --profile dev exec api-dev npm run seed -- --wipe
