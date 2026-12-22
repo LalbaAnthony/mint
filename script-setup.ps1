@@ -9,7 +9,7 @@ function Invoke-Step([scriptblock] $Step) {
 
 Copy-Item ".env.example" ".env"
 
-Invoke-Step { npm ci }
+Invoke-Step { npm install }
 Invoke-Step { npx -y playwright install chromium webkit }
 Invoke-Step { docker compose --profile dev up -d --build --wait }
 Invoke-Step { docker compose --profile dev exec -T api-dev npm run migrate -- up }
